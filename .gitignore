@@ -1,0 +1,90 @@
+# OS / Editor noise
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+~$*
+.vscode/
+.vscode-test/
+.idea/
+
+# Dependency directories
+node_modules/
+packages/*/node_modules/
+
+# Build output
+dist/
+build/
+.next/
+.nuxt/
+.svelte-kit/
+.turbo/
+.parcel-cache/
+.cache/
+web-build/
+out/
+
+# TypeScript
+*.tsbuildinfo
+
+# Logs & diagnostics
+logs/
+*.log
+*.pid
+*.seed
+*.pid.lock
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+.envrc
+.npmrc
+.yarnrc
+
+# Testing & coverage
+coverage/
+.nyc_output/
+cypress/videos/
+cypress/screenshots/
+playwright-report/
+test-results/
+
+# Expo / React Native
+.expo/
+.expo-shared/
+android/app/build/
+android/build/
+ios/build/
+ios/Pods/
+*.keystore
+*.jks
+
+# Backend build artifacts
+tmp/
+temp/
+.tmp/
+.sass-cache/
+.eslintcache
+.stylelintcache
+.ts-node/
+.dynamodb/
+.vercel/
+.firebase/
+.drizzle/
+
+# Supabase local metadata
+supabase/.branches
+supabase/.temp
+
+# Docker / containers
+*.pid
+*.pid.lock
+*.seed
+docker-data/
+
+
