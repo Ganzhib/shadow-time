@@ -33,6 +33,10 @@
     "typescript": "~5.3.3",
     "eslint": "^8.56.0",
     "@react-native/eslint-config": "^0.74.1"
+  },
+  "volta": {
+    "node": "20.11.0",
+    "npm": "10.2.4"
   }
 }
 

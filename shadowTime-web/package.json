@@ -34,6 +34,10 @@
     "postcss": "8.4.38",
     "autoprefixer": "10.4.17",
     "prettier": "3.2.5"
+  },
+  "volta": {
+    "node": "20.11.0",
+    "npm": "10.2.4"
   }
 }
 
