@@ -1,0 +1,44 @@
+# Shadow Time Cursor Rules v0.1
+
+> 规则需随项目结构 / 需求调整实时更新：每次新增模块、目录或流程时，请同步修改本文件。
+
+## 通用约束
+- 包管理器优先 `pnpm`，次选 `npm`，禁用 `yarn`.
+- 代码与文档默认使用中文说明，必要处中英对照。
+- 所有 `.env` / 密钥使用 `.env.example` 描述，不写入仓库。
+- 针对 Git 仓库：使用 Gitee，CI 相关脚本位于 `gitee-pipelines`（若后续启用）。
+
+## 顶层结构（与 `技术调研/代码骨架.md` 对齐）
+- `shadowTime-web/`：React + TS + Tailwind + Framer Motion + ECharts/D3。
+- `shadowTime-mobile/`：React Native + Expo，安卓优先。
+- `shadowTime-backend/`：Node.js + Express + Drizzle + Supabase。
+- `技术调研/`：调研文档与结构说明。
+- 若增加共享包（如 `packages/theme-tokens`），须更新本 rules。
+
+## Web 端约定 (`shadowTime-web`)
+- 使用 Next.js / React 17+，路由目录 `src/app`.
+- 全局状态采用 Zustand（若变更需更新 rules）。
+- 样式仅使用 Tailwind + CSS 变量；禁用 CSS-in-JS。
+- 可视化统一封装在 `features/ai-analytics`，禁止散落引用。
+- 实时同步统一依赖 `services/realtimeClient.ts`。
+
+## 移动端约定 (`shadowTime-mobile`)
+- 使用 Expo Router，屏幕文件置于 `app/`.
+- 录音/相机统一封装 `features/cameraOverlay`.
+- 震动/传感器逻辑放在 `hooks/`.
+- 推送相关逻辑集中 `services/notifications.ts`（未接入可留 stub）。
+
+## 后端约定 (`shadowTime-backend`)
+- Express + TypeScript，入口 `src/server.ts`.
+- 数据层：Supabase + Drizzle，schema 放 `src/db/drizzle`.
+- AI/NLP/天气调用均在各自 service 内封装，不直接写在 controller。
+- 任务调度使用 `node-cron`，脚本放 `src/jobs/`.
+- WebSocket 网关集中 `src/ws/`.
+
+## 文档与协同
+- 任何架构或交互调整必须同时更新：
+  - `技术调研/代码骨架.md`
+  - 本 `.cursor/rules`
+- 记录 CI 计划（Gitee Pipelines）即便暂未启用，也需在各步骤生效前更新规则。
+
+
