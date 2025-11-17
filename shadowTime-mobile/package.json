@@ -1,0 +1,38 @@
+{
+  "name": "shadowtime-mobile",
+  "version": "0.1.0",
+  "private": true,
+  "main": "expo-router/entry",
+  "scripts": {
+    "start": "expo start",
+    "android": "expo start --android",
+    "ios": "expo start --ios",
+    "web": "expo start --web",
+    "lint": "eslint \"**/*.{ts,tsx}\" --max-warnings=0",
+    "test": "jest"
+  },
+  "dependencies": {
+    "expo": "~51.0.0",
+    "expo-router": "~3.5.4",
+    "expo-camera": "~15.0.5",
+    "expo-gl": "~13.0.1",
+    "expo-image-picker": "~15.0.7",
+    "expo-haptics": "~13.0.1",
+    "expo-notifications": "~0.28.14",
+    "react": "18.2.0",
+    "react-native": "0.74.1",
+    "react-native-reanimated": "~3.10.1",
+    "react-native-gesture-handler": "~2.16.1",
+    "zustand": "^4.5.2",
+    "axios": "^1.6.7",
+    "reconnecting-websocket": "^4.4.0"
+  },
+  "devDependencies": {
+    "@types/react": "~18.2.45",
+    "@types/react-native": "~0.73.0",
+    "typescript": "~5.3.3",
+    "eslint": "^8.56.0",
+    "@react-native/eslint-config": "^0.74.1"
+  }
+}
+
