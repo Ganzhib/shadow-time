@@ -5,12 +5,16 @@
     "paths": {
       "@/*": [
         "./*"
+      ],
+      "react-native": [
+        "./node_modules/react-native/types/index"
       ]
     }
   },
   "include": [
     "**/*.ts",
     "**/*.tsx",
+    "**/*.d.ts",
     ".expo/types/**/*.ts",
     "expo-env.d.ts"
   ]

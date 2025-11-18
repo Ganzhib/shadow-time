@@ -19,15 +19,29 @@ export default function TabLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Home',
+          title: '光影时光',
           tabBarIcon: ({ color }) => <IconSymbol size={28} name="house.fill" color={color} />,
         }}
       />
       <Tabs.Screen
-        name="explore"
+        name="diary"
         options={{
-          title: 'Explore',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="paperplane.fill" color={color} />,
+          title: '日记',
+          tabBarIcon: ({ color }) => <IconSymbol size={28} name="square.and.pencil" color={color} />,
+        }}
+      />
+      <Tabs.Screen
+        name="timeline"
+        options={{
+          title: '时光轴',
+          tabBarIcon: ({ color }) => <IconSymbol size={28} name="timeline.selection" color={color} />,
+        }}
+      />
+      <Tabs.Screen
+        name="memory-map"
+        options={{
+          title: '记忆地图',
+          tabBarIcon: ({ color }) => <IconSymbol size={28} name="network" color={color} />,
         }}
       />
     </Tabs>
