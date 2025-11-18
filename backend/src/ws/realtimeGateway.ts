@@ -1,5 +1,6 @@
 import type { Server } from 'http';
 import { WebSocketServer } from 'ws';
+import type { WebSocket } from 'ws';
 
 type Client = {
   id: string;
