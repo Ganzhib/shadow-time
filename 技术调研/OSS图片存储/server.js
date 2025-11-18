@@ -15,17 +15,14 @@ app.use(express.json());
 app.use(express.static('public'));
 
 // 自定义路由处理上传的图片（支持中文文件名）
-app.get('/uploads/:filename(*)', (req, res) => {
+// 使用通配符路由匹配所有uploads下的文件
+app.get('/uploads/*', (req, res) => {
   try {
-    // 解码文件名，处理URL编码
-    let filename = req.params.filename;
+    // 获取请求路径，去掉 /uploads/ 前缀
+    const requestPath = req.path.replace(/^\/uploads\//, '');
     
-    // 如果文件名包含路径分隔符，需要处理
-    if (filename.includes('/')) {
-      filename = filename.split('/').map(part => decodeURIComponent(part)).join('/');
-    } else {
-      filename = decodeURIComponent(filename);
-    }
+    // 解码文件名，处理URL编码
+    let filename = decodeURIComponent(requestPath);
     
     // 构建文件路径
     const filePath = path.join(__dirname, 'uploads', filename);
@@ -43,8 +40,15 @@ app.get('/uploads/:filename(*)', (req, res) => {
     // 检查文件是否存在
     if (!fs.existsSync(filePath)) {
       console.error('文件不存在:', filePath);
-      console.error('请求的文件名:', req.params.filename);
+      console.error('请求路径:', req.path);
       console.error('解码后的文件名:', filename);
+      // 列出uploads目录中的文件以便调试
+      try {
+        const files = fs.readdirSync(uploadsDir);
+        console.error('uploads目录中的文件:', files.slice(0, 5));
+      } catch (e) {
+        console.error('无法读取uploads目录:', e.message);
+      }
       return res.status(404).json({ error: '文件不存在', path: filePath });
     }
     
@@ -64,7 +68,7 @@ app.get('/uploads/:filename(*)', (req, res) => {
     res.setHeader('Cache-Control', 'public, max-age=31536000'); // 缓存1年
     
     // 发送文件
-    res.sendFile(filePath, (err) => {
+    res.sendFile(filePath, { root: __dirname }, (err) => {
       if (err) {
         console.error('发送文件错误:', err);
         if (!res.headersSent) {
@@ -76,7 +80,7 @@ app.get('/uploads/:filename(*)', (req, res) => {
     });
   } catch (error) {
     console.error('读取文件错误:', error);
-    console.error('请求参数:', req.params);
+    console.error('请求路径:', req.path);
     if (!res.headersSent) {
       res.status(500).json({ error: '读取文件失败', message: error.message });
     }
@@ -138,8 +142,12 @@ async function uploadToOSS(filePath, fileName) {
     const result = await ossClient.put(fileName, filePath);
     // 删除本地临时文件
     fs.unlinkSync(filePath);
-    // 直接返回OSS提供的URL，它已经正确处理了编码
-    return result.url;
+    
+    // 如果存储桶是私有的，返回签名URL（有效期1小时）
+    // 如果存储桶是公共读，可以直接使用result.url
+    // 为了兼容两种情况，我们使用签名URL
+    const signedUrl = ossClient.signatureUrl(fileName, { expires: 3600 });
+    return signedUrl;
   } catch (error) {
     // 如果上传失败，也删除临时文件
     if (fs.existsSync(filePath)) {
@@ -209,13 +217,13 @@ app.get('/api/images', async (req, res) => {
           // 如果解码失败，使用原始文件名
           displayName = fileName;
         }
-        // 构建OSS URL，OSS URL需要正确编码
-        const baseUrl = `https://${process.env.OSS_BUCKET}.${process.env.OSS_REGION}.aliyuncs.com/`;
-        // 对路径的每一部分进行编码，但保留斜杠
-        const pathParts = obj.name.split('/');
-        const encodedPath = pathParts.map(part => encodeURIComponent(part)).join('/');
+        
+        // 使用签名URL访问（支持私有存储桶）
+        // 签名URL有效期1小时（3600秒）
+        const signedUrl = ossClient.signatureUrl(obj.name, { expires: 3600 });
+        
         return {
-          url: baseUrl + encodedPath,
+          url: signedUrl, // 使用签名URL
           name: displayName, // 显示解码后的文件名
           fullPath: obj.name, // 保存完整路径用于删除
           size: obj.size,
