@@ -7,6 +7,7 @@ const defineConfig = (): ExpoConfig => ({
   scheme: 'shadowtime',
   orientation: 'portrait',
   platforms: ['android'],
+  plugins: ['expo-router'],
   experiments: {
     typedRoutes: true,
   },
