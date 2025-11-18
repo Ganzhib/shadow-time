@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OSS图片存储系统</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📸 OSS图片存储系统</h1>
+            <p class="subtitle">上传、管理和查看您的图片</p>
+        </header>
+
+        <div class="upload-section">
+            <div class="upload-area" id="uploadArea">
+                <div class="upload-content">
+                    <svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="17 8 12 3 7 8"></polyline>
+                        <line x1="12" y1="3" x2="12" y2="15"></line>
+                    </svg>
+                    <p class="upload-text">点击或拖拽图片到此处上传</p>
+                    <p class="upload-hint">支持 JPG、PNG、GIF、WEBP 格式，最大 10MB</p>
+                </div>
+                <input type="file" id="fileInput" accept="image/*" multiple style="display: none;">
+            </div>
+            <div class="upload-progress" id="uploadProgress" style="display: none;">
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+                <p class="progress-text" id="progressText">上传中...</p>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button class="btn btn-primary" id="selectBtn">选择图片</button>
+            <button class="btn btn-secondary" id="refreshBtn">刷新列表</button>
+            <div class="status-indicator" id="statusIndicator">
+                <span class="status-dot"></span>
+                <span id="statusText">检查连接中...</span>
+            </div>
+        </div>
+
+        <div class="gallery-section">
+            <h2>图片库</h2>
+            <div class="gallery" id="gallery">
+                <div class="loading" id="loading">加载中...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 图片预览模态框 -->
+    <div class="modal" id="imageModal">
+        <div class="modal-content">
+            <span class="close" id="closeModal">&times;</span>
+            <img id="modalImage" src="" alt="预览">
+            <div class="modal-info">
+                <p id="modalFilename"></p>
+                <p id="modalSize"></p>
+                <div class="modal-actions">
+                    <button class="btn btn-danger" id="deleteBtn">删除图片</button>
+                    <button class="btn btn-secondary" id="copyUrlBtn">复制链接</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 消息提示 -->
+    <div class="toast" id="toast"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>
+
