@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DeepSeek 情感分析 Demo</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      rel="preconnect"
+      href="https://fonts.gstatic.com"
+      crossorigin
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <main class="grid">
+        <section class="panel">
+          <h3>1. 便捷记录（模拟移动端「随手记」）</h3>
+          <form id="diary-form" class="diary-form">
+            <label>
+              日记内容
+              <textarea id="content" required placeholder="记录一下今天的氛围..."></textarea>
+            </label>
+            <div class="form-row">
+              <label>
+                时间
+                <input type="datetime-local" id="timestamp" required />
+              </label>
+              <label>
+                情绪
+                <select id="emotion">
+                  <option value="happy">开心</option>
+                  <option value="calm">平静</option>
+                  <option value="excited">兴奋</option>
+                  <option value="tired">疲惫</option>
+                  <option value="emo">emo</option>
+                </select>
+              </label>
+            </div>
+            <div class="form-row">
+              <label>
+                天气
+                <select id="weather-text">
+                  <option value="晴">晴</option>
+                  <option value="多云">多云</option>
+                  <option value="阴">阴</option>
+                  <option value="雨">雨</option>
+                </select>
+              </label>
+              <label>
+                温度℃
+                <input type="number" id="temperature" value="18" />
+              </label>
+              <label>
+                地点
+                <input type="text" id="location" placeholder="例如：西湖咖啡店" required />
+              </label>
+            </div>
+            <label>
+              标签（用逗号分隔）
+              <input type="text" id="tags" placeholder="代码调通,下雨,咖啡" />
+            </label>
+            <button type="button" id="prefill-demo" class="ghost-button inline">填充示例</button>
+            <button type="submit" class="primary-button">写好啦·马上分析</button>
+          </form>
+        </section>
+
+        <section class="panel">
+          <h3>2. AI 情绪分析 & 主题联动</h3>
+          <div class="analytics-grid">
+            <div>
+              <h4>情绪趋势</h4>
+              <canvas id="emotion-chart" height="200"></canvas>
+            </div>
+            <div>
+              <h4>关键词云</h4>
+              <div id="keyword-cloud" class="chip-group"></div>
+              <h4>记忆关联</h4>
+              <div id="associations"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h3>3. 时光轴 · 卡片展示</h3>
+          <div id="timeline" class="timeline"></div>
+        </section>
+      </main>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="./app.js" type="module"></script>
+  </body>
+</html>
+
