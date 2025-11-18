@@ -25,7 +25,7 @@ export function QuickTextInput() {
         value={text}
         onChangeText={setText}
         style={styles.input}
-        multiline
+        multiline={true}
       />
       <Button title="记录" onPress={handleSave} />
     </View>

@@ -8,8 +8,9 @@ const defineConfig = (): ExpoConfig => ({
   orientation: 'portrait',
   platforms: ['android'],
   plugins: ['expo-router'],
-  experiments: {
-    typedRoutes: true,
+  android: {
+    package: 'com.shadowtime.app',
+    newArchEnabled: false,
   },
   extra: {
     apiUrl: process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:4000/api',

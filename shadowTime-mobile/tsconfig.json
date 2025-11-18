@@ -3,6 +3,8 @@
   "compilerOptions": {
     "strict": true,
     "baseUrl": ".",
+    "moduleResolution": "node",
+    "resolveJsonModule": true,
     "paths": {
       "@components/*": [
         "components/*"
@@ -16,7 +18,8 @@
       "@utils/*": [
         "utils/*"
       ]
-    }
+    },
+    "skipLibCheck": true
   },
   "include": [
     "**/*.ts",
