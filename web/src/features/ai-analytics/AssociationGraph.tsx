@@ -91,10 +91,6 @@ export function AssociationGraph() {
     };
   }, []);
 
-  return (
-    <div className="rounded-3xl border border-white/5 bg-white/5 p-4 backdrop-blur">
-      <svg ref={ref} width={300} height={300} />
-    </div>
-  );
+  return <svg ref={ref} width={300} height={300} />;
 }
 

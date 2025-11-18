@@ -10,8 +10,8 @@ const keywords = [
 
 export function KeywordCloud() {
   return (
-    <div className="rounded-3xl border border-white/5 bg-white/5 p-4 backdrop-blur">
-      <h3 className="text-lg font-semibold mb-4">关键词云</h3>
+    <div>
+      <h3 className="mb-4 text-lg font-semibold">关键词云</h3>
       <div className="flex flex-wrap gap-3">
         {keywords.map((keyword) => (
           <span

@@ -25,10 +25,6 @@ export function EmotionTrend() {
     []
   );
 
-  return (
-    <div className="rounded-3xl border border-white/5 bg-white/5 p-4 backdrop-blur">
-      <ReactEcharts option={option} style={{ height: 300 }} />
-    </div>
-  );
+  return <ReactEcharts option={option} style={{ height: 300 }} />;
 }
 
