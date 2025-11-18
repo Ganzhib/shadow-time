@@ -1,21 +1,20 @@
-import { StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import ParallaxScrollView from '@/components/parallax-scroll-view';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { timelineMonths, todayTimeline } from '@/constants/mockData';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-
-const TIMELINE = [
-  { id: '1', date: '21:30', title: '和朋友夜跑', mood: '兴奋 · 0.82' },
-  { id: '2', date: '19:05', title: '雨夜 coding', mood: '平静 · 0.63' },
-  { id: '3', date: '13:20', title: '午后咖啡', mood: '放松 · 0.57' },
-  { id: '4', date: '09:10', title: '晨间冥想', mood: '专注 · 0.74' },
-];
 
 export default function TimelineScreen() {
   const colorScheme = useColorScheme();
   const borderColor = colorScheme === 'dark' ? 'rgba(255,255,255,0.12)' : 'rgba(15,23,42,0.12)';
   const accent = '#7B6EF6';
+  const muted = colorScheme === 'dark' ? 'rgba(226,232,255,0.7)' : 'rgba(71,85,105,1)';
+
+  const [monthId, setMonthId] = useState(timelineMonths[2].id);
+  const [activeEntry, setActiveEntry] = useState(todayTimeline[0].id);
 
   return (
     <ParallaxScrollView
@@ -23,24 +22,54 @@ export default function TimelineScreen() {
       headerImage={<TimelineHero />}>
       <ThemedView style={{ gap: 20 }}>
         <ThemedText type="subtitle">垂直时光轴</ThemedText>
-        <ThemedText style={styles.caption}>同步云端日记，纵览一天的情绪起伏</ThemedText>
+        <ThemedText style={styles.caption}>README 中描述的「按月份切换 + 情绪分布」体验</ThemedText>
+
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.monthRow}>
+          {timelineMonths.map((month) => {
+            const active = month.id === monthId;
+            return (
+              <Pressable key={month.id} onPress={() => setMonthId(month.id)} style={[styles.monthChip, { borderColor: active ? accent : borderColor, backgroundColor: active ? 'rgba(123,110,246,0.15)' : 'transparent' }]}>
+                <ThemedText style={[styles.monthLabel, { color: active ? accent : undefined }]}>{month.label}</ThemedText>
+                <ThemedText style={{ color: muted, fontSize: 12 }}>{month.insight}</ThemedText>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
 
         <View style={[styles.timelineColumn, { borderColor }]}>
-          {TIMELINE.map((item, index) => (
-            <View key={item.id} style={styles.timelineItem}>
-              <View style={styles.iconWrapper}>
-                <View style={[styles.node, { borderColor: accent }]} />
-                {index !== TIMELINE.length - 1 && <View style={[styles.connector, { borderColor }]} />}
-              </View>
-              <View style={styles.itemContent}>
-                <ThemedText style={styles.itemDate}>{item.date}</ThemedText>
-                <ThemedText type="subtitle" style={styles.itemTitle}>
-                  {item.title}
-                </ThemedText>
-                <ThemedText style={styles.itemMood}>{item.mood}</ThemedText>
-              </View>
-            </View>
-          ))}
+          {todayTimeline.map((item, index) => {
+            const active = item.id === activeEntry;
+            return (
+              <Pressable key={item.id} onPress={() => setActiveEntry(item.id)} style={styles.timelineItem}>
+                <View style={styles.iconWrapper}>
+                  <View style={[styles.node, { borderColor: active ? accent : borderColor, backgroundColor: active ? accent : '#05060F' }]} />
+                  {index !== todayTimeline.length - 1 && <View style={[styles.connector, { borderColor }]} />}
+                </View>
+                <View style={styles.itemContent}>
+                  <ThemedText style={styles.itemDate}>{item.time}</ThemedText>
+                  <ThemedText type="subtitle" style={styles.itemTitle}>
+                    {item.title}
+                  </ThemedText>
+                  <View style={styles.moodLine}>
+                    <ThemedText style={styles.itemMood}>情绪 {item.mood}</ThemedText>
+                    <View style={[styles.moodBubble, { backgroundColor: active ? '#F7C87C' : 'rgba(148,163,184,0.15)' }]}>
+                      <ThemedText style={styles.moodBubbleText}>{item.sentiment}</ThemedText>
+                    </View>
+                  </View>
+                  {active && item.location ? (
+                    <ThemedText style={{ color: muted, fontSize: 13 }}>地点 · {item.location}</ThemedText>
+                  ) : null}
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        <View style={[styles.tipCard, { borderColor }]}>
+          <ThemedText type="subtitle">交互惊喜</ThemedText>
+          <ThemedText style={{ color: muted }}>
+            长按节点会出现 README 提到的情绪小气泡动画（当前为示意）。滑动到「去年今日」时会提醒「卡片自动加时光滤镜」。
+          </ThemedText>
         </View>
       </ThemedView>
     </ParallaxScrollView>
@@ -65,6 +94,21 @@ const styles = StyleSheet.create({
   caption: {
     fontSize: 14,
     opacity: 0.8,
+  },
+  monthRow: {
+    gap: 10,
+    paddingVertical: 4,
+  },
+  monthChip: {
+    borderWidth: 1,
+    borderRadius: 18,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    gap: 4,
+  },
+  monthLabel: {
+    fontSize: 14,
+    fontWeight: '600',
   },
   timelineColumn: {
     borderLeftWidth: 1,
@@ -107,6 +151,26 @@ const styles = StyleSheet.create({
   itemMood: {
     fontSize: 14,
     opacity: 0.8,
+  },
+  moodLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  moodBubble: {
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  moodBubbleText: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  tipCard: {
+    borderWidth: 1,
+    borderRadius: 22,
+    padding: 16,
+    gap: 6,
   },
   hero: {
     flex: 1,

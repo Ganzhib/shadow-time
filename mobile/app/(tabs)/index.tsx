@@ -1,21 +1,34 @@
+import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
+import { EmotionPulseCard } from '@/components/RecordInputs/EmotionPulseCard';
+import { PhotoStoryCard } from '@/components/RecordInputs/PhotoStoryCard';
+import { SceneComposer } from '@/components/RecordInputs/SceneComposer';
 import ParallaxScrollView from '@/components/parallax-scroll-view';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { ThemeCarousel } from '@/components/ThemePreview/ThemeCarousel';
+import {
+  emotionPresets,
+  memoryInsights,
+  photoStories,
+  scenePresets,
+  themePresets,
+  todayTimeline,
+} from '@/constants/mockData';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
 const featureCards = [
   {
     title: '日记编辑',
     description: '富文本 · 场景皮肤 · 合集管理',
-    status: '编辑中',
+    status: '随手记',
     accent: '#9E8BFF',
   },
   {
     title: '时光轴',
     description: '垂直时间线与情绪分布一览',
-    status: '洞察中',
+    status: '实时同步',
     accent: '#6ED0F6',
   },
   {
@@ -26,15 +39,8 @@ const featureCards = [
   },
 ];
 
-const insights = [
-  { label: '今日心情', value: '温暖 · 0.72' },
-  { label: '待整理', value: '3 篇日记' },
-  { label: '跨端同步', value: '开启' },
-];
-
 export default function HomeScreen() {
   const colorScheme = useColorScheme();
-
   const borderColor = colorScheme === 'dark' ? 'rgba(255,255,255,0.12)' : 'rgba(15,23,42,0.12)';
   const surfaceColor = colorScheme === 'dark' ? 'rgba(9,11,24,0.92)' : 'rgba(255,255,255,0.95)';
   const mutedText = colorScheme === 'dark' ? 'rgba(226,232,255,0.7)' : 'rgba(71,85,105,1)';
@@ -42,8 +48,14 @@ export default function HomeScreen() {
   const actionText = colorScheme === 'dark' ? '#fff' : '#0f172a';
   const actionSubtle = colorScheme === 'dark' ? 'rgba(255,255,255,0.7)' : 'rgba(15,23,42,0.7)';
 
+  const [draft, setDraft] = useState(scenePresets[2].suggestion);
+  const [sceneId, setSceneId] = useState(scenePresets[2].id);
+  const [photoId, setPhotoId] = useState(photoStories[0].id);
+  const [emotionId, setEmotionId] = useState(emotionPresets[0].id);
+  const [themeId, setThemeId] = useState(themePresets[0].id);
+
   const handleComingSoon = (title: string) => {
-    Alert.alert(title, '移动端模块构建中，敬请期待。');
+    Alert.alert(title, '接口暂未接入，当前为静态演示。');
   };
 
   return (
@@ -56,24 +68,48 @@ export default function HomeScreen() {
           跨端氛围日记 · 移动端
         </ThemedText>
         <ThemedText style={[styles.description, { color: mutedText }]}>
-          参考 Web 控制台的体验，现在可以在掌心完成快速记录、情绪校准与图谱纵览。
+          对齐 README 中的三种随手记方式、主题系统与图谱洞察，接口先留空。
         </ThemedText>
       </ThemedView>
 
       <View style={styles.insightRow}>
-        {insights.map((item) => (
+        {memoryInsights.map((insight) => (
           <View
-            key={item.label}
+            key={insight.label}
             style={[styles.insightCard, { borderColor, backgroundColor: surfaceColor }]}>
-            <ThemedText style={styles.insightLabel}>{item.label}</ThemedText>
-            <ThemedText type="subtitle">{item.value}</ThemedText>
+            <ThemedText style={styles.insightLabel}>{insight.label}</ThemedText>
+            <ThemedText type="subtitle">{insight.value}</ThemedText>
+            <ThemedText style={{ color: mutedText, fontSize: 13 }}>{insight.description}</ThemedText>
           </View>
         ))}
       </View>
 
       <View style={styles.sectionHeader}>
-        <ThemedText type="subtitle">核心模块</ThemedText>
-        <ThemedText style={{ color: mutedText }}>与 Web 控制台保持一致的三大入口</ThemedText>
+        <ThemedText type="subtitle">随手记 · 三种方式</ThemedText>
+        <ThemedText style={{ color: mutedText }}>文字 / 图文 / 情绪速记</ThemedText>
+      </View>
+
+      <View style={{ gap: 16 }}>
+        <SceneComposer
+          value={draft}
+          onChange={setDraft}
+          presets={scenePresets}
+          activeId={sceneId}
+          onSelectPreset={setSceneId}
+        />
+        <PhotoStoryCard stories={photoStories} currentId={photoId} onChangeStory={setPhotoId} />
+        <EmotionPulseCard presets={emotionPresets} activeId={emotionId} onSelect={setEmotionId} />
+      </View>
+
+      <View style={styles.sectionHeader}>
+        <ThemedText type="subtitle">主题推荐</ThemedText>
+        <ThemedText style={{ color: mutedText }}>根据时间 / 天气 / 情绪自动匹配</ThemedText>
+      </View>
+      <ThemeCarousel data={themePresets} activeId={themeId} onSelect={setThemeId} />
+
+      <View style={styles.sectionHeader}>
+        <ThemedText type="subtitle">模块入口</ThemedText>
+        <ThemedText style={{ color: mutedText }}>与 Web 端保持一致的三大核心</ThemedText>
       </View>
 
       <View style={styles.cardGrid}>
@@ -96,6 +132,29 @@ export default function HomeScreen() {
               {card.description}
             </ThemedText>
           </Pressable>
+        ))}
+      </View>
+
+      <View style={styles.sectionHeader}>
+        <ThemedText type="subtitle">今日节奏</ThemedText>
+        <ThemedText style={{ color: mutedText }}>纵览时间线与情绪评分</ThemedText>
+      </View>
+
+      <View style={[styles.timelinePreview, { borderColor }]}>
+        {todayTimeline.map((item) => (
+          <View key={item.id} style={styles.timelineRow}>
+            <View style={styles.timelineTime}>
+              <ThemedText style={styles.timelineTimeText}>{item.time}</ThemedText>
+              <View style={[styles.timelineDot, { backgroundColor: item.highlight ? '#7B6EF6' : '#475569' }]} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <ThemedText type="subtitle">{item.title}</ThemedText>
+              <ThemedText style={{ color: mutedText, fontSize: 14 }}>
+                情绪 {item.mood} · 指数 {item.sentiment}
+              </ThemedText>
+            </View>
+            {item.location ? <ThemedText style={styles.locationChip}>{item.location}</ThemedText> : null}
+          </View>
         ))}
       </View>
 
@@ -277,6 +336,38 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 12,
     flexWrap: 'wrap',
+  },
+  timelinePreview: {
+    borderWidth: 1,
+    borderRadius: 24,
+    padding: 16,
+    gap: 18,
+  },
+  timelineRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  timelineTime: {
+    alignItems: 'center',
+    gap: 6,
+  },
+  timelineTimeText: {
+    fontSize: 12,
+    letterSpacing: 1,
+  },
+  timelineDot: {
+    width: 6,
+    height: 32,
+    borderRadius: 999,
+  },
+  locationChip: {
+    borderWidth: 1,
+    borderColor: 'rgba(148,163,184,0.45)',
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    fontSize: 12,
   },
   actionPill: {
     flex: 1,

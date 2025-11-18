@@ -1,36 +1,26 @@
-import { StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import ParallaxScrollView from '@/components/parallax-scroll-view';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import {
+  associationGraph,
+  emotionTrendWeek,
+  keywordCloud,
+  memoryInsights,
+} from '@/constants/mockData';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
-const TREND = [
-  { label: '周一', value: 0.6 },
-  { label: '周二', value: 0.4 },
-  { label: '周三', value: 0.8 },
-  { label: '周四', value: 0.5 },
-  { label: '周五', value: 0.7 },
-];
-
-const KEYWORDS = [
-  { text: '代码', weight: 24 },
-  { text: '旅行', weight: 20 },
-  { text: '咖啡', weight: 18 },
-  { text: '雨夜', weight: 16 },
-  { text: '朋友', weight: 22 },
-];
-
-const ASSOCIATIONS = [
-  { source: '我', target: '小李' },
-  { source: '我', target: '西湖' },
-  { source: '小李', target: '咖啡' },
-];
+type TabId = 'trend' | 'keywords' | 'graph';
 
 export default function MemoryMapScreen() {
   const colorScheme = useColorScheme();
   const borderColor = colorScheme === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.1)';
   const pillBg = colorScheme === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.05)';
+  const muted = colorScheme === 'dark' ? 'rgba(226,232,255,0.7)' : 'rgba(71,85,105,1)';
+
+  const [tab, setTab] = useState<TabId>('trend');
 
   return (
     <ParallaxScrollView
@@ -38,40 +28,88 @@ export default function MemoryMapScreen() {
       headerImage={<MemoryHero />}>
       <ThemedView style={{ gap: 18 }}>
         <ThemedText type="subtitle">记忆图谱</ThemedText>
-        <ThemedText style={styles.caption}>情绪趋势 / 关键词云 / 关联图一站式浏览</ThemedText>
+        <ThemedText style={styles.caption}>README 里的「情绪趋势 / 关键词 / 关联图」在此呈现</ThemedText>
 
-        <View style={[styles.surface, { borderColor }]}>
-          <ThemedText type="subtitle">情绪趋势</ThemedText>
+        <View style={styles.insightRow}>
+          {memoryInsights.map((insight) => (
+            <View key={insight.label} style={[styles.insightCard, { borderColor }]}>
+              <ThemedText style={styles.insightLabel}>{insight.label}</ThemedText>
+              <ThemedText type="subtitle">{insight.value}</ThemedText>
+              <ThemedText style={{ color: muted, fontSize: 13 }}>{insight.description}</ThemedText>
+            </View>
+          ))}
+        </View>
+
+        <View style={styles.tabs}>
+          {tabLabels.map((item) => {
+            const active = item.id === tab;
+            return (
+              <Pressable key={item.id} onPress={() => setTab(item.id)} style={[styles.tabButton, { backgroundColor: active ? '#7B6EF6' : pillBg }]}>
+                <ThemedText style={{ color: active ? '#fff' : undefined }}>{item.label}</ThemedText>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        <View style={[styles.surface, { borderColor }]}>{renderTabContent(tab, { borderColor, pillBg, muted })}</View>
+      </ThemedView>
+    </ParallaxScrollView>
+  );
+}
+
+const tabLabels: { id: TabId; label: string }[] = [
+  { id: 'trend', label: '情绪趋势' },
+  { id: 'keywords', label: '关键词云' },
+  { id: 'graph', label: '关联图谱' },
+];
+
+const renderTabContent = (
+  tab: TabId,
+  palette: { borderColor: string; pillBg: string; muted: string },
+) => {
+  switch (tab) {
+    case 'trend':
+      return (
+        <View style={{ gap: 12 }}>
+          <ThemedText style={styles.caption}>周视角 · 情绪指数</ThemedText>
           <View style={styles.trendRow}>
-            {TREND.map((point) => (
-              <View key={point.label} style={styles.barWrapper}>
+            {emotionTrendWeek.map((point) => (
+              <View key={point.day} style={styles.barWrapper}>
                 <View style={[styles.bar, { height: 160 * point.value }]} />
-                <ThemedText style={styles.barLabel}>{point.label}</ThemedText>
+                <ThemedText style={styles.barLabel}>{point.day}</ThemedText>
               </View>
             ))}
           </View>
+          <ThemedText style={{ color: palette.muted, fontSize: 13 }}>
+            指数{'>'}0.65 会触发暖色滤镜推荐，指数{'<'}0.45 会建议开启「留白主题」。
+          </ThemedText>
         </View>
-
-        <View style={[styles.surface, { borderColor }]}>
-          <ThemedText type="subtitle">关键词云</ThemedText>
+      );
+    case 'keywords':
+      return (
+        <View style={{ gap: 12 }}>
+          <ThemedText style={styles.caption}>本周高频词</ThemedText>
           <View style={styles.keywordCloud}>
-            {KEYWORDS.map((keyword) => (
+            {keywordCloud.map((keyword) => (
               <View
                 key={keyword.text}
-                style={[
-                  styles.keywordPill,
-                  { paddingVertical: 6, paddingHorizontal: 14, backgroundColor: pillBg },
-                ]}>
-                <ThemedText style={{ fontSize: keyword.weight / 2 }}>{keyword.text}</ThemedText>
+                style={[styles.keywordPill, { paddingVertical: 6, paddingHorizontal: 14, backgroundColor: palette.pillBg }]}>
+                <ThemedText style={{ fontSize: 8 + keyword.weight }}>{keyword.text}</ThemedText>
               </View>
             ))}
           </View>
+          <ThemedText style={{ color: palette.muted, fontSize: 13 }}>
+            点击关键词即可筛选对应日记（当前为静态占位）。
+          </ThemedText>
         </View>
-
-        <View style={[styles.surface, { borderColor }]}>
-          <ThemedText type="subtitle">关联图谱</ThemedText>
+      );
+    case 'graph':
+    default:
+      return (
+        <View style={{ gap: 12 }}>
+          <ThemedText style={styles.caption}>人物 / 地点 / 事件</ThemedText>
           <View style={styles.associationList}>
-            {ASSOCIATIONS.map((link) => (
+            {associationGraph.map((link) => (
               <View key={`${link.source}-${link.target}`} style={styles.connection}>
                 <ThemedText style={styles.connectionNode}>{link.source}</ThemedText>
                 <View style={styles.connector} />
@@ -79,11 +117,13 @@ export default function MemoryMapScreen() {
               </View>
             ))}
           </View>
+          <ThemedText style={{ color: palette.muted, fontSize: 13 }}>
+            完整版本会用 D3.js 绘制可拖拽节点，这里展示数据结构与文案逻辑。
+          </ThemedText>
         </View>
-      </ThemedView>
-    </ParallaxScrollView>
-  );
-}
+      );
+  }
+};
 
 const MemoryHero = () => (
   <View style={styles.hero}>
@@ -103,6 +143,34 @@ const styles = StyleSheet.create({
   caption: {
     fontSize: 14,
     opacity: 0.8,
+  },
+  insightRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+  },
+  insightCard: {
+    flex: 1,
+    minWidth: 140,
+    borderWidth: 1,
+    borderRadius: 18,
+    padding: 14,
+    gap: 4,
+  },
+  insightLabel: {
+    fontSize: 13,
+    letterSpacing: 2,
+    textTransform: 'uppercase',
+  },
+  tabs: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  tabButton: {
+    flex: 1,
+    borderRadius: 999,
+    alignItems: 'center',
+    paddingVertical: 10,
   },
   surface: {
     borderWidth: 1,
