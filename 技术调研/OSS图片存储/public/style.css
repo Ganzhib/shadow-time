@@ -96,6 +96,7 @@ header h1 {
     height: 100%;
     display: flex;
     flex-direction: column;
+    margin-top: 55px;
     gap: 15px;
 }
 
