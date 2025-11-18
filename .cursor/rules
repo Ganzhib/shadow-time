@@ -84,6 +84,6 @@ npx expo-doctor
 - 更新后必须运行 `npx expo-doctor` 验证
 
 7. **记住：**
-- Expo SDK 版本决定了所有相关依赖的版本范围
+- Expo SDK54 版本决定了所有相关依赖的版本范围
 - 永远优先使用 Expo CLI 安装依赖，而不是 npm/yarn
 - 兼容性检查应该在每次依赖变更后进行
