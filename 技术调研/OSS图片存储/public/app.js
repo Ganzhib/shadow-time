@@ -120,17 +120,49 @@ function renderGallery(images) {
     images.forEach(image => {
         const card = document.createElement('div');
         card.className = 'image-card';
-        card.innerHTML = `
-            <img src="${image.url}" alt="${image.name}" loading="lazy">
-            <div class="image-info">
-                <div class="image-name">${image.name}</div>
-                <div class="image-size">${formatFileSize(image.size)}</div>
-            </div>
+        
+        // 转义HTML，防止XSS
+        const safeName = escapeHtml(image.name || '未命名');
+        // 确保URL是完整的，如果是相对路径则添加协议和域名
+        let safeUrl = image.url;
+        if (!safeUrl.startsWith('http') && !safeUrl.startsWith('/')) {
+            safeUrl = '/' + safeUrl;
+        }
+        
+        // 创建img元素以便更好地控制加载
+        const img = document.createElement('img');
+        img.src = safeUrl;
+        img.alt = safeName;
+        img.loading = 'lazy';
+        img.onerror = function() {
+            // 图片加载失败时显示占位图
+            this.onerror = null;
+            this.src = 'data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'200\' height=\'200\'%3E%3Crect fill=\'%23ddd\' width=\'200\' height=\'200\'/%3E%3Ctext fill=\'%23999\' font-family=\'sans-serif\' font-size=\'14\' x=\'50%25\' y=\'50%25\' text-anchor=\'middle\' dy=\'.3em\'%3E图片加载失败%3C/text%3E%3C/svg%3E';
+            console.error('图片加载失败:', safeUrl);
+        };
+        img.onload = function() {
+            console.log('图片加载成功:', safeUrl);
+        };
+        
+        const imageInfo = document.createElement('div');
+        imageInfo.className = 'image-info';
+        imageInfo.innerHTML = `
+            <div class="image-name" title="${safeName}">${safeName}</div>
+            <div class="image-size">${formatFileSize(image.size)}</div>
         `;
         
+        card.appendChild(img);
+        card.appendChild(imageInfo);
         card.addEventListener('click', () => openImageModal(image));
         gallery.appendChild(card);
     });
+}
+
+// HTML转义函数
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
 }
 
 // 处理文件选择
@@ -236,7 +268,9 @@ async function uploadSingleFile(file) {
 function openImageModal(image) {
     currentImage = image;
     modalImage.src = image.url;
-    modalFilename.textContent = image.name;
+    // 只显示文件名，不显示完整路径
+    const displayName = image.name || (image.fullPath ? image.fullPath.split('/').pop() : '未命名');
+    modalFilename.textContent = displayName;
     modalSize.textContent = `大小: ${formatFileSize(image.size)}`;
     imageModal.classList.add('show');
 }
@@ -251,14 +285,17 @@ function closeImageModal() {
 async function deleteCurrentImage() {
     if (!currentImage) return;
     
-    if (!confirm(`确定要删除图片 "${currentImage.name}" 吗？`)) {
+    // 获取文件名（可能是完整路径或只是文件名）
+    const filename = currentImage.name || (currentImage.fullPath ? currentImage.fullPath.split('/').pop() : '');
+    
+    if (!confirm(`确定要删除图片 "${filename}" 吗？`)) {
         return;
     }
     
     try {
-        // 从URL中提取文件名
-        const filename = currentImage.name.split('/').pop();
-        const response = await fetch(`${API_BASE}/images/${encodeURIComponent(filename)}`, {
+        // 对文件名进行编码
+        const encodedFilename = encodeURIComponent(filename);
+        const response = await fetch(`${API_BASE}/images/${encodedFilename}`, {
             method: 'DELETE'
         });
         

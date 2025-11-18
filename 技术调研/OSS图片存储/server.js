@@ -14,6 +14,75 @@ app.use(cors());
 app.use(express.json());
 app.use(express.static('public'));
 
+// 自定义路由处理上传的图片（支持中文文件名）
+app.get('/uploads/:filename(*)', (req, res) => {
+  try {
+    // 解码文件名，处理URL编码
+    let filename = req.params.filename;
+    
+    // 如果文件名包含路径分隔符，需要处理
+    if (filename.includes('/')) {
+      filename = filename.split('/').map(part => decodeURIComponent(part)).join('/');
+    } else {
+      filename = decodeURIComponent(filename);
+    }
+    
+    // 构建文件路径
+    const filePath = path.join(__dirname, 'uploads', filename);
+    
+    // 安全检查：确保文件路径在uploads目录内，防止路径遍历攻击
+    const uploadsDir = path.join(__dirname, 'uploads');
+    const resolvedPath = path.resolve(filePath);
+    const resolvedUploadsDir = path.resolve(uploadsDir);
+    
+    if (!resolvedPath.startsWith(resolvedUploadsDir)) {
+      console.error('路径遍历攻击尝试:', filename);
+      return res.status(403).json({ error: '禁止访问' });
+    }
+    
+    // 检查文件是否存在
+    if (!fs.existsSync(filePath)) {
+      console.error('文件不存在:', filePath);
+      console.error('请求的文件名:', req.params.filename);
+      console.error('解码后的文件名:', filename);
+      return res.status(404).json({ error: '文件不存在', path: filePath });
+    }
+    
+    // 设置正确的Content-Type
+    const ext = path.extname(filename).toLowerCase();
+    const contentTypeMap = {
+      '.jpg': 'image/jpeg',
+      '.jpeg': 'image/jpeg',
+      '.png': 'image/png',
+      '.gif': 'image/gif',
+      '.webp': 'image/webp'
+    };
+    const contentType = contentTypeMap[ext] || 'application/octet-stream';
+    
+    // 设置响应头
+    res.setHeader('Content-Type', contentType);
+    res.setHeader('Cache-Control', 'public, max-age=31536000'); // 缓存1年
+    
+    // 发送文件
+    res.sendFile(filePath, (err) => {
+      if (err) {
+        console.error('发送文件错误:', err);
+        if (!res.headersSent) {
+          res.status(500).json({ error: '读取文件失败', message: err.message });
+        }
+      } else {
+        console.log('成功发送文件:', filename);
+      }
+    });
+  } catch (error) {
+    console.error('读取文件错误:', error);
+    console.error('请求参数:', req.params);
+    if (!res.headersSent) {
+      res.status(500).json({ error: '读取文件失败', message: error.message });
+    }
+  }
+});
+
 // 配置OSS客户端
 let ossClient = null;
 if (process.env.OSS_REGION && process.env.OSS_ACCESS_KEY_ID) {
@@ -65,9 +134,11 @@ async function uploadToOSS(filePath, fileName) {
   }
   
   try {
+    // 上传文件，OSS会自动处理文件名编码
     const result = await ossClient.put(fileName, filePath);
     // 删除本地临时文件
     fs.unlinkSync(filePath);
+    // 直接返回OSS提供的URL，它已经正确处理了编码
     return result.url;
   } catch (error) {
     // 如果上传失败，也删除临时文件
@@ -86,7 +157,10 @@ app.post('/api/upload', upload.single('image'), async (req, res) => {
     }
 
     const filePath = req.file.path;
-    const fileName = `images/${Date.now()}-${req.file.originalname}`;
+    // 处理中文文件名，确保正确编码
+    const originalName = req.file.originalname;
+    const safeFileName = Buffer.from(originalName, 'latin1').toString('utf8');
+    const fileName = `images/${Date.now()}-${safeFileName}`;
 
     let imageUrl;
     if (ossClient) {
@@ -94,13 +168,15 @@ app.post('/api/upload', upload.single('image'), async (req, res) => {
       imageUrl = await uploadToOSS(filePath, fileName);
     } else {
       // 如果没有配置OSS，返回本地文件路径（仅用于测试）
-      imageUrl = `/uploads/${req.file.filename}`;
+      // 对文件名进行URL编码
+      const encodedFilename = encodeURIComponent(req.file.filename);
+      imageUrl = `/uploads/${encodedFilename}`;
     }
 
     res.json({
       success: true,
       url: imageUrl,
-      filename: req.file.originalname,
+      filename: safeFileName, // 返回正确的文件名
       size: req.file.size
     });
   } catch (error) {
@@ -121,12 +197,31 @@ app.get('/api/images', async (req, res) => {
         prefix: 'images/',
         'max-keys': 100
       });
-      const images = result.objects.map(obj => ({
-        url: `https://${process.env.OSS_BUCKET}.${process.env.OSS_REGION}.aliyuncs.com/${obj.name}`,
-        name: obj.name,
-        size: obj.size,
-        lastModified: obj.lastModified
-      }));
+      const images = result.objects.map(obj => {
+        // 从完整路径中提取文件名
+        const fileName = obj.name.split('/').pop();
+        // 解码文件名以正确显示中文
+        let displayName = fileName;
+        try {
+          // 尝试解码文件名
+          displayName = decodeURIComponent(fileName);
+        } catch (e) {
+          // 如果解码失败，使用原始文件名
+          displayName = fileName;
+        }
+        // 构建OSS URL，OSS URL需要正确编码
+        const baseUrl = `https://${process.env.OSS_BUCKET}.${process.env.OSS_REGION}.aliyuncs.com/`;
+        // 对路径的每一部分进行编码，但保留斜杠
+        const pathParts = obj.name.split('/');
+        const encodedPath = pathParts.map(part => encodeURIComponent(part)).join('/');
+        return {
+          url: baseUrl + encodedPath,
+          name: displayName, // 显示解码后的文件名
+          fullPath: obj.name, // 保存完整路径用于删除
+          size: obj.size,
+          lastModified: obj.lastModified
+        };
+      });
       res.json({ success: true, images });
     } else {
       // 本地文件列表
@@ -138,11 +233,25 @@ app.get('/api/images', async (req, res) => {
       const files = fs.readdirSync(uploadDir);
       const images = files
         .filter(file => /\.(jpg|jpeg|png|gif|webp)$/i.test(file))
-        .map(file => ({
-          url: `/uploads/${file}`,
-          name: file,
-          size: fs.statSync(path.join(uploadDir, file)).size
-        }));
+        .map(file => {
+          // 对文件名进行URL编码，用于URL访问
+          // 注意：encodeURIComponent会编码所有特殊字符，包括中文
+          const encodedFile = encodeURIComponent(file);
+          // 验证文件是否存在
+          const filePath = path.join(uploadDir, file);
+          const fileExists = fs.existsSync(filePath);
+          
+          if (!fileExists) {
+            console.warn('文件不存在但出现在列表中:', filePath);
+          }
+          
+          return {
+            url: `/uploads/${encodedFile}`,
+            name: file, // 显示原始文件名
+            fullPath: file, // 保存完整路径用于删除
+            size: fs.statSync(filePath).size
+          };
+        });
       
       res.json({ success: true, images });
     }
@@ -158,12 +267,23 @@ app.get('/api/images', async (req, res) => {
 // 路由：删除图片
 app.delete('/api/images/:filename', async (req, res) => {
   try {
-    const filename = req.params.filename;
+    // 解码文件名
+    const filename = decodeURIComponent(req.params.filename);
     
     if (ossClient) {
-      // 从OSS删除
-      await ossClient.delete(`images/${filename}`);
-      res.json({ success: true, message: '删除成功' });
+      // 从OSS删除，需要找到完整路径
+      // 先列出文件找到完整路径
+      const result = await ossClient.list({
+        prefix: 'images/',
+        'max-keys': 1000
+      });
+      const file = result.objects.find(obj => obj.name.split('/').pop() === filename);
+      if (file) {
+        await ossClient.delete(file.name);
+        res.json({ success: true, message: '删除成功' });
+      } else {
+        res.status(404).json({ error: '文件不存在' });
+      }
     } else {
       // 删除本地文件
       const filePath = path.join('uploads', filename);
@@ -190,6 +310,25 @@ app.get('/api/health', (req, res) => {
     ossConfigured: !!ossClient,
     timestamp: new Date().toISOString()
   });
+});
+
+// 测试文件访问（用于调试）
+app.get('/api/test-file/:filename', (req, res) => {
+  try {
+    const filename = decodeURIComponent(req.params.filename);
+    const filePath = path.join(__dirname, 'uploads', filename);
+    const exists = fs.existsSync(filePath);
+    
+    res.json({
+      filename: filename,
+      encodedFilename: encodeURIComponent(filename),
+      filePath: filePath,
+      exists: exists,
+      __dirname: __dirname
+    });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
 });
 
 // 启动服务器
