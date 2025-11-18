@@ -1,6 +1,8 @@
 import { memo } from 'react';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 
+import { LinearGradient } from 'expo-linear-gradient';
+
 import { ThemedText } from '@/components/themed-text';
 import type { ThemePreset } from '@/constants/mockData';
 
@@ -24,22 +26,30 @@ export const ThemeCarousel = memo(function ThemeCarousel({
       contentContainerStyle={styles.list}
       renderItem={({ item }) => {
         const active = item.id === activeId;
+        const borderColor = active ? item.gradient[0] : 'rgba(148,163,184,0.3)';
         return (
-          <Pressable onPress={() => onSelect(item.id)} style={[styles.card, { borderColor: active ? item.gradient[0] : 'rgba(148,163,184,0.3)', backgroundColor: `${item.gradient[0]}20` }]}>
-            <View style={styles.badgeRow}>
-              <View style={[styles.badge, { backgroundColor: `${item.gradient[1]}aa` }]}>
-                <ThemedText style={styles.badgeText}>
-                  {item.time} · {item.weather}
-                </ThemedText>
+          <Pressable onPress={() => onSelect(item.id)} style={[styles.card, { borderColor }]}>
+            <LinearGradient
+              colors={item.gradient}
+              start={{ x: 0, y: 1 }}
+              end={{ x: 1, y: 0 }}
+              style={[styles.cardGradient, { opacity: active ? 1 : 0.85 }]}
+            >
+              <View style={styles.badgeRow}>
+                <View style={[styles.badge, { backgroundColor: `${item.gradient[1]}aa` }]}>
+                  <ThemedText style={styles.badgeText}>
+                    {item.time} · {item.weather}
+                  </ThemedText>
+                </View>
+                <View style={[styles.badge, { backgroundColor: `${item.gradient[0]}aa` }]}>
+                  <ThemedText style={styles.badgeText}>{item.mood}</ThemedText>
+                </View>
               </View>
-              <View style={[styles.badge, { backgroundColor: `${item.gradient[0]}aa` }]}>
-                <ThemedText style={styles.badgeText}>{item.mood}</ThemedText>
-              </View>
-            </View>
 
-            <ThemedText type="subtitle">{item.name}</ThemedText>
-            <ThemedText style={styles.texture}>{item.texture}</ThemedText>
-            <ThemedText style={styles.hint}>点击应用到 Web & 移动端</ThemedText>
+              <ThemedText type="subtitle">{item.name}</ThemedText>
+              <ThemedText style={styles.texture}>{item.texture}</ThemedText>
+              <ThemedText style={styles.hint}>点击应用到 Web & 移动端</ThemedText>
+            </LinearGradient>
           </Pressable>
         );
       }}
@@ -55,8 +65,11 @@ const styles = StyleSheet.create({
   card: {
     width: 220,
     borderRadius: 28,
-    padding: 18,
     borderWidth: 1,
+  },
+  cardGradient: {
+    borderRadius: 26,
+    padding: 18,
     gap: 12,
   },
   badgeRow: {
