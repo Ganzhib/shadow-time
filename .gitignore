@@ -8,6 +8,9 @@ Thumbs.db
 .vscode-test/
 .idea/
 
+# 脚本先不上传
+scripts/
+
 # Dependency directories
 node_modules/
 packages/*/node_modules/

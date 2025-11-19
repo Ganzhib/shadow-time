@@ -44,5 +44,7 @@
     "eslint": "^9.25.0",
     "eslint-config-expo": "~10.0.0"
   },
+  "author": "甘智斌",
+  "license": "MulanPSL-2.0",
   "private": true
 }

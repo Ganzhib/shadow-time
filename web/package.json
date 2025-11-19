@@ -35,6 +35,8 @@
     "autoprefixer": "10.4.17",
     "prettier": "3.2.5"
   },
+  "author": "甘智斌",
+  "license": "MulanPSL-2.0",
   "volta": {
     "node": "20.11.0",
     "npm": "10.2.4"
