@@ -68,30 +68,54 @@ OSS_BUCKET=your_bucket_name
 
 ### 流程图
 
-```mermaid
-flowchart TD
-    A[启动服务器] --> B[读取环境变量<br/>.env 文件]
-    B --> C{有 OSS 配置?}
-    C -->|是| D[创建 ossClient<br/>new OSS]
-    C -->|否| E[ossClient = null<br/>使用本地存储]
-    D --> F[OSS 功能可用]
-    E --> G[本地存储模式]
+```
+┌─────────────────┐
+│  启动服务器      │
+└────────┬────────┘
+         │
+         ▼
+┌─────────────────┐
+│ 读取环境变量     │
+│ .env 文件       │
+└────────┬────────┘
+         │
+         ├─ 有 OSS 配置？
+         │
+         ├─ 是 → 创建 ossClient
+         │        └─ new OSS({...})
+         │
+         └─ 否 → ossClient = null
+                  └─ 使用本地存储
 ```
 
 ---
 
 ## 数据流程总览
 
-```mermaid
-flowchart LR
-    A[浏览器] -->|HTTP 请求| B[Express 服务器]
-    B --> C[API 路由]
-    C --> D[ossClient<br/>OSS SDK]
-    D -->|HTTPS 请求| E[阿里云 OSS]
-    
-    style A fill:#e1f5ff
-    style B fill:#fff4e1
-    style E fill:#ffe1f5
+```
+┌─────────────┐
+│   浏览器     │
+└──────┬──────┘
+       │
+       │ HTTP 请求
+       ▼
+┌─────────────────┐
+│  Express 服务器  │
+│  ┌───────────┐  │
+│  │ API 路由  │  │
+│  └─────┬─────┘  │
+│        │        │
+│        ▼        │
+│  ┌───────────┐ │
+│  │ ossClient │ │ ← OSS SDK
+│  └─────┬─────┘ │
+└────────┼────────┘
+         │
+         │ HTTPS 请求
+         ▼
+┌─────────────┐
+│  阿里云 OSS   │
+└─────────────┘
 ```
 
 ---
@@ -318,22 +342,53 @@ xhr.addEventListener('load', () => {
 
 #### 完整流程图
 
-```mermaid
-sequenceDiagram
-    participant Browser as 浏览器
-    participant Server as Express 服务器
-    participant Multer as multer 中间件
-    participant OSS as 阿里云 OSS
-    
-    Browser->>Server: POST /api/upload<br/>FormData (文件)
-    Server->>Multer: 接收文件
-    Multer->>Server: 保存到本地<br/>uploads/xxx.jpg
-    Server->>Server: uploadToOSS()
-    Server->>OSS: ossClient.put()<br/>读取本地文件<br/>设置缓存头
-    OSS-->>Server: 返回上传结果
-    Server->>Server: 删除临时文件<br/>生成代理 URL<br/>/oss-proxy/...
-    Server-->>Browser: JSON 响应<br/>{ success, url, filename }
-    Browser->>Browser: 显示成功<br/>刷新列表
+```
+┌─────────────┐
+│   浏览器     │
+│  选择文件    │
+└──────┬──────┘
+       │
+       │ POST /api/upload
+       │ FormData (文件)
+       ▼
+┌─────────────────┐
+│  Express 服务器  │
+│  multer 接收    │
+│  保存到本地      │
+│  uploads/xxx.jpg│
+└──────┬──────────┘
+       │
+       │ uploadToOSS()
+       ▼
+┌─────────────────┐
+│  ossClient.put() │
+│  读取本地文件    │
+│  设置缓存头      │
+└──────┬──────────┘
+       │
+       │ HTTPS PUT
+       │ 文件内容
+       ▼
+┌─────────────┐
+│  阿里云 OSS   │
+│  存储文件     │
+└──────┬───────┘
+       │
+       │ 返回结果
+       ▼
+┌─────────────────┐
+│  删除临时文件    │
+│  生成代理 URL    │
+│  /oss-proxy/... │
+└──────┬──────────┘
+       │
+       │ JSON 响应
+       ▼
+┌─────────────┐
+│   浏览器     │
+│  显示成功    │
+│  刷新列表    │
+└─────────────┘
 ```
 
 ---
@@ -524,18 +579,43 @@ function renderGallery(images) {
 
 #### 完整流程图
 
-```mermaid
-sequenceDiagram
-    participant Browser as 浏览器
-    participant Server as Express 服务器
-    participant OSS as 阿里云 OSS
-    
-    Browser->>Server: GET /api/images
-    Server->>OSS: ossClient.list()<br/>{ prefix: 'images/' }
-    OSS-->>Server: 返回文件列表<br/>[{ name, size, ... }]
-    Server->>Server: 处理文件列表<br/>生成代理 URL<br/>/oss-proxy/...
-    Server-->>Browser: JSON 响应<br/>{ success, images }
-    Browser->>Browser: 渲染图片列表
+```
+┌─────────────┐
+│   浏览器     │
+│  GET /api/  │
+│   images    │
+└──────┬──────┘
+       │
+       ▼
+┌─────────────────┐
+│  Express 服务器  │
+│  app.get('/api/ │
+│   images')      │
+└──────┬──────────┘
+       │
+       │ ossClient.list()
+       │ { prefix: 'images/' }
+       ▼
+┌─────────────┐
+│  阿里云 OSS   │
+│  查询文件列表  │
+└──────┬───────┘
+       │
+       │ 返回文件列表
+       │ [{ name, size, ... }]
+       ▼
+┌─────────────────┐
+│  处理文件列表    │
+│  生成代理 URL    │
+│  /oss-proxy/... │
+└──────┬──────────┘
+       │
+       │ JSON 响应
+       ▼
+┌─────────────┐
+│   浏览器     │
+│  渲染图片列表  │
+└─────────────┘
 ```
 
 ---
@@ -793,23 +873,43 @@ pipe() 到 HTTP 响应
 
 #### 完整流程图
 
-```mermaid
-flowchart TD
-    A[浏览器<br/>GET /oss-proxy/...<br/>+ If-None-Match] --> B[代理路由<br/>/oss-proxy/*]
-    B --> C[1. 解析路径]
-    C --> D[2. ossClient.head()<br/>获取元信息]
-    D --> E[阿里云 OSS<br/>返回元信息]
-    E --> F[3. 检查缓存<br/>ETag/Last-Modified]
-    F --> G{缓存命中?}
-    G -->|是| H[返回 304<br/>无响应体]
-    G -->|否| I[ossClient.getStream()<br/>流式传输文件]
-    I --> J[返回 200<br/>+ 文件内容]
-    
-    style A fill:#e1f5ff
-    style B fill:#fff4e1
-    style E fill:#ffe1f5
-    style H fill:#e8f5e9
-    style J fill:#fff3e0
+```
+┌─────────────┐
+│   浏览器     │
+│  GET /oss-  │
+│  proxy/...  │
+│  + If-None- │
+│  Match      │
+└──────┬──────┘
+       │
+       ▼
+┌─────────────────┐
+│  代理路由        │
+│  /oss-proxy/*   │
+└──────┬──────────┘
+       │
+       │ 1. 解析路径
+       │ 2. ossClient.head()
+       │    获取元信息
+       ▼
+┌─────────────┐
+│  阿里云 OSS   │
+│  返回元信息    │
+└──────┬───────┘
+       │
+       │ 3. 检查缓存
+       │    ETag/Last-Modified
+       ▼
+┌─────────────────┐
+│  缓存命中？      │
+└──────┬──────────┘
+       │
+       ├─ 是 → 返回 304
+       │        (无响应体)
+       │
+       └─ 否 → ossClient.getStream()
+                └─ 流式传输文件
+                    └─ 返回 200 + 文件内容
 ```
 
 ---
@@ -952,21 +1052,52 @@ if (file) {
 
 #### 完整流程图
 
-```mermaid
-sequenceDiagram
-    participant Browser as 浏览器
-    participant Server as Express 服务器
-    participant OSS as 阿里云 OSS
-    
-    Browser->>Server: DELETE /api/images/{filename}
-    Server->>Server: 1. 解码文件名
-    Server->>OSS: 2. ossClient.list()<br/>查找完整路径
-    OSS-->>Server: 返回文件列表
-    Server->>Server: 3. 匹配文件名
-    Server->>OSS: 4. ossClient.delete()<br/>删除文件
-    OSS-->>Server: 返回 204
-    Server-->>Browser: JSON 响应<br/>{ success: true }
-    Browser->>Browser: 显示删除成功<br/>刷新列表
+```
+┌─────────────┐
+│   浏览器     │
+│  DELETE     │
+│  /api/images│
+│  /{filename}│
+└──────┬──────┘
+       │
+       ▼
+┌─────────────────┐
+│  Express 服务器  │
+│  app.delete()   │
+└──────┬──────────┘
+       │
+       │ 1. 解码文件名
+       │ 2. ossClient.list()
+       │    查找完整路径
+       ▼
+┌─────────────┐
+│  阿里云 OSS   │
+│  返回文件列表  │
+└──────┬───────┘
+       │
+       │ 3. 匹配文件名
+       │ 4. ossClient.delete()
+       │    删除文件
+       ▼
+┌─────────────┐
+│  阿里云 OSS   │
+│  删除文件     │
+└──────┬───────┘
+       │
+       │ 返回 204
+       ▼
+┌─────────────────┐
+│  返回删除结果    │
+│  { success: true }│
+└──────┬──────────┘
+       │
+       │ JSON 响应
+       ▼
+┌─────────────┐
+│   浏览器     │
+│  显示删除成功  │
+│  刷新列表    │
+└─────────────┘
 ```
 
 ---
@@ -1104,55 +1235,46 @@ await ossClient.delete('images/test.jpg');
 
 ### 完整系统架构
 
-```mermaid
-graph TB
-    subgraph Browser["浏览器层"]
-        A1[上传文件]
-        A2[查看列表]
-        A3[访问图片]
-        A4[删除图片]
-    end
-    
-    subgraph Server["Express 服务器层"]
-        B1[POST /api/upload]
-        B2[GET /api/images]
-        B3[GET /oss-proxy/*]
-        B4[DELETE /api/images/]
-        
-        subgraph SDK["OSS SDK (ossClient)"]
-            C1[put]
-            C2[list]
-            C3[head<br/>getStream]
-            C4[delete]
-        end
-    end
-    
-    subgraph OSS["阿里云 OSS"]
-        D1[PUT 上传文件]
-        D2[GET 列表查询]
-        D3[HEAD 元信息]
-        D4[DELETE 删除文件]
-    end
-    
-    A1 -->|HTTP| B1
-    A2 -->|HTTP| B2
-    A3 -->|HTTP| B3
-    A4 -->|HTTP| B4
-    
-    B1 --> C1
-    B2 --> C2
-    B3 --> C3
-    B4 --> C4
-    
-    C1 -->|HTTPS| D1
-    C2 -->|HTTPS| D2
-    C3 -->|HTTPS| D3
-    C4 -->|HTTPS| D4
-    
-    style Browser fill:#e1f5ff
-    style Server fill:#fff4e1
-    style SDK fill:#f3e5f5
-    style OSS fill:#ffe1f5
+```
+┌─────────────────────────────────────────────────────────┐
+│                        浏览器层                           │
+│  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐ │
+│  │ 上传文件  │  │ 查看列表  │  │ 访问图片  │  │ 删除图片  │ │
+│  └────┬─────┘  └────┬─────┘  └────┬─────┘  └────┬─────┘ │
+└───────┼──────────────┼──────────────┼──────────────┼───────┘
+        │              │              │              │
+        │ HTTP         │ HTTP         │ HTTP         │ HTTP
+        ▼              ▼              ▼              ▼
+┌─────────────────────────────────────────────────────────┐
+│                    Express 服务器层                       │
+│  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐ │
+│  │ POST     │  │ GET      │  │ GET      │  │ DELETE   │ │
+│  │ /api/    │  │ /api/    │  │ /oss-    │  │ /api/    │ │
+│  │ upload   │  │ images   │  │ proxy/*  │  │ images/  │ │
+│  └────┬─────┘  └────┬─────┘  └────┬─────┘  └────┬─────┘ │
+│       │             │              │              │       │
+│       │             │              │              │       │
+│       ▼             ▼              ▼              ▼       │
+│  ┌──────────────────────────────────────────────────┐   │
+│  │            OSS SDK (ossClient)                   │   │
+│  │  ┌──────┐  ┌──────┐  ┌──────┐  ┌──────┐        │   │
+│  │  │ put()│  │list()│  │head()│  │delete│        │   │
+│  │  │      │  │      │  │      │  │      │        │   │
+│  │  │getStr│  │      │  │      │  │      │        │   │
+│  │  │eam() │  │      │  │      │  │      │        │   │
+│  │  └──┬───┘  └──┬───┘  └──┬───┘  └──┬───┘        │   │
+│  └─────┼─────────┼──────────┼─────────┼────────────┘   │
+└────────┼─────────┼──────────┼─────────┼─────────────────┘
+         │         │          │         │
+         │ HTTPS   │ HTTPS    │ HTTPS   │ HTTPS
+         ▼         ▼          ▼         ▼
+┌─────────────────────────────────────────────────────────┐
+│                      阿里云 OSS                          │
+│  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐ │
+│  │ PUT      │  │ GET      │  │ HEAD     │  │ DELETE   │ │
+│  │ 上传文件  │  │ 列表查询  │  │ 元信息   │  │ 删除文件  │ │
+│  └──────────┘  └──────────┘  └──────────┘  └──────────┘ │
+└─────────────────────────────────────────────────────────┘
 ```
 
 ---
