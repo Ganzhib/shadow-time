@@ -15,7 +15,8 @@
     "multer": "^1.4.5-lts.1",
     "ali-oss": "^6.20.0",
     "cors": "^2.8.5",
-    "dotenv": "^16.3.1"
+    "dotenv": "^16.3.1",
+     "open": "^11.0.0"
   },
   "devDependencies": {
     "nodemon": "^3.0.1"

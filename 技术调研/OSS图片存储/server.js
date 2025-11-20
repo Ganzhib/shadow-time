@@ -22,6 +22,7 @@ const OSS = require('ali-oss');
 const cors = require('cors');
 const path = require('path');
 const fs = require('fs');
+const { exec } = require('child_process');
 require('dotenv').config();
 
 const app = express();
@@ -359,7 +360,16 @@ app.get('/api/test-file/:filename', (req, res) => {
 
 // 启动服务器
 app.listen(PORT, () => {
-  console.log(`服务器运行在 http://localhost:${PORT}`);
+  const url = `http://localhost:${PORT}`;
+  console.log(`服务器运行在 ${url}`);
   console.log(`OSS配置状态: ${ossClient ? '已配置' : '未配置（使用本地存储）'}`);
+  
+  // 自动打开浏览器（跨平台兼容）
+  const start = process.platform === 'win32' ? 'start' : process.platform === 'darwin' ? 'open' : 'xdg-open';
+  exec(`${start} ${url}`, (error) => {
+    if (error) {
+      console.log('无法自动打开浏览器，请手动访问:', url);
+    }
+  });
 });
 
