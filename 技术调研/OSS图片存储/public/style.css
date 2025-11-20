@@ -31,8 +31,8 @@ body {
     border-right: 1px solid #e0e0e0;
     display: flex;
     flex-direction: column;
+    /* background-color: red; */
 }
-
 /* 右侧主要内容区域 */
 .right {
     flex: 1;
@@ -40,6 +40,7 @@ body {
     flex-direction: column;
     min-width: 0;
     overflow: hidden;
+    /* background-color: yellow; */
 }
 
 header {
