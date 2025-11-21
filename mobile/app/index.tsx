@@ -36,52 +36,6 @@ import {
 } from '@/constants/mockData';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
-type GuideSectionId = 'diary' | 'timeline' | 'memory';
-
-type GuideSectionConfig = {
-  id: GuideSectionId;
-  label: string;
-  stepTitle: string;
-  stepDescription: string;
-  kicker: string;
-  title: string;
-  description: string;
-  accent: string;
-};
-
-const guideSections: GuideSectionConfig[] = [
-  {
-    id: 'diary',
-    label: 'STEP 01',
-    stepTitle: '日记',
-    stepDescription: '记录情绪文本、图文与场景皮肤',
-    kicker: 'TAB · 日记',
-    title: '沉浸式日记空间',
-    description: '从场景灵感到图文速记，三种方式一屏掌握。',
-    accent: '#9E8BFF',
-  },
-  {
-    id: 'timeline',
-    label: 'STEP 02',
-    stepTitle: '时光轴',
-    stepDescription: '纵览全天节奏与即时情绪波动',
-    kicker: 'TAB · 时光轴',
-    title: '今日节奏速览',
-    description: '滑动到「时光轴」即可同步纵览时间与情绪。',
-    accent: '#6ED0F6',
-  },
-  {
-    id: 'memory',
-    label: 'STEP 03',
-    stepTitle: '记忆地图',
-    stepDescription: '洞察记忆图谱与主题推荐',
-    kicker: 'TAB · 记忆地图',
-    title: '图谱洞察 · AI 增强',
-    description: 'AI 聚合记忆片段、情绪趋势与主题链接。',
-    accent: '#F7C87C',
-  },
-];
-
 export default function OnboardingScreen() {
   const colorScheme = useColorScheme();
   const router = useRouter();
@@ -105,8 +59,7 @@ export default function OnboardingScreen() {
     Alert.alert(title, '接口暂未接入，当前为静态演示。');
   };
 
-  const totalSteps = guideSections.length;
-  const currentGuide = guideSections[currentStepIndex];
+  const totalSteps = 3;
 
   useEffect(() => {
     slideAnim.setValue(0);
@@ -116,7 +69,7 @@ export default function OnboardingScreen() {
       easing: Easing.out(Easing.cubic),
       useNativeDriver: true,
     }).start();
-  }, [currentGuide.id, slideAnim]);
+  }, [currentStepIndex, slideAnim]);
 
   const finishOnboarding = () => {
     router.replace('/(tabs)/diary');
@@ -224,16 +177,93 @@ export default function OnboardingScreen() {
     </>
   );
 
-  const renderSectionContent = (sectionId: GuideSectionId): ReactNode => {
-    switch (sectionId) {
-      case 'diary':
-        return renderDiaryStack();
-      case 'timeline':
-        return renderTimelineStack();
-      case 'memory':
-        return renderMemoryStack();
+  const getStepTitle = (stepIndex: number) => {
+    switch (stepIndex) {
+      case 0:
+        return '日记';
+      case 1:
+        return '时光轴';
       default:
-        return null;
+        return '记忆地图';
+    }
+  };
+
+  const getStepDescription = (stepIndex: number) => {
+    switch (stepIndex) {
+      case 0:
+        return '记录情绪文本、图文与场景皮肤';
+      case 1:
+        return '纵览全天节奏与即时情绪波动';
+      default:
+        return '洞察记忆图谱与主题推荐';
+    }
+  };
+
+  const getStepAccent = (stepIndex: number) => {
+    switch (stepIndex) {
+      case 0:
+        return '#9E8BFF';
+      case 1:
+        return '#6ED0F6';
+      default:
+        return '#F7C87C';
+    }
+  };
+
+  const renderOnboardingControls = (accent: string) => (
+    <View style={styles.onboardingControls}>
+      <Pressable style={[styles.primaryCta, { backgroundColor: accent }]} onPress={goToNextStep}>
+        <ThemedText style={styles.primaryCtaText}>
+          {currentStepIndex === totalSteps - 1 ? '开启 Shadow Time' : '下一步'}
+        </ThemedText>
+      </Pressable>
+      <Pressable onPress={skipOnboarding}>
+        <ThemedText style={[styles.skipText, { color: mutedText }]}>跳过引导</ThemedText>
+      </Pressable>
+    </View>
+  );
+
+  const getGuideSection = (): ReactNode => {
+    switch (currentStepIndex) {
+      case 0:
+        return (
+          <GuideSection
+            kicker="TAB · 日记"
+            title="沉浸式日记空间"
+            description="从场景灵感到图文速记，三种方式一屏掌握。"
+            accent="#9E8BFF"
+            borderColor={borderColor}
+            surfaceColor={surfaceColor}>
+            {renderDiaryStack()}
+            {renderOnboardingControls('#9E8BFF')}
+          </GuideSection>
+        );
+      case 1:
+        return (
+          <GuideSection
+            kicker="TAB · 时光轴"
+            title="今日节奏速览"
+            description="滑动到「时光轴」即可同步纵览时间与情绪。"
+            accent="#6ED0F6"
+            borderColor={borderColor}
+            surfaceColor={surfaceColor}>
+            {renderTimelineStack()}
+            {renderOnboardingControls('#6ED0F6')}
+          </GuideSection>
+        );
+      default:
+        return (
+          <GuideSection
+            kicker="TAB · 记忆地图"
+            title="图谱洞察 · AI 增强"
+            description="AI 聚合记忆片段、情绪趋势与主题链接。"
+            accent="#F7C87C"
+            borderColor={borderColor}
+            surfaceColor={surfaceColor}>
+            {renderMemoryStack()}
+            {renderOnboardingControls('#F7C87C')}
+          </GuideSection>
+        );
     }
   };
 
@@ -242,15 +272,15 @@ export default function OnboardingScreen() {
       headerBackgroundColor={{ light: '#05060F', dark: '#05060F' }}
       headerImage={<HeroHeader />}>
       <ThemedView style={styles.heroTextBlock}>
-        <ThemedText style={styles.tagline}>Shadow Time</ThemedText>
-        <ThemedText type="title" style={styles.title}>
+        {/* <ThemedText style={styles.tagline}>Shadow Time</ThemedText> */}
+        {/* <ThemedText type="title" style={styles.title}>
           跨端氛围日记 · 引导模式
-        </ThemedText>
+        </ThemedText> */}
         <ThemedText style={[styles.description, { color: mutedText }]}>
-          第 {currentStepIndex + 1} / {totalSteps} 步 · {currentGuide.stepTitle}
+          第 {currentStepIndex + 1} / {totalSteps} 步 · {getStepTitle(currentStepIndex)}
         </ThemedText>
         <ThemedText style={{ color: mutedText, fontSize: 14 }}>
-          {currentGuide.stepDescription}
+          {getStepDescription(currentStepIndex)}
         </ThemedText>
       </ThemedView>
 
@@ -269,40 +299,20 @@ export default function OnboardingScreen() {
             ],
           },
         ]}>
-        <GuideSection
-          kicker={currentGuide.kicker}
-          title={currentGuide.title}
-          description={currentGuide.description}
-          accent={currentGuide.accent}
-          borderColor={borderColor}
-          surfaceColor={surfaceColor}>
-          {renderSectionContent(currentGuide.id)}
-          <View style={styles.onboardingControls}>
-            <Pressable
-              style={[styles.primaryCta, { backgroundColor: currentGuide.accent }]}
-              onPress={goToNextStep}>
-              <ThemedText style={styles.primaryCtaText}>
-                {currentStepIndex === totalSteps - 1 ? '开启 Shadow Time' : '下一步'}
-              </ThemedText>
-            </Pressable>
-            <Pressable onPress={skipOnboarding}>
-              <ThemedText style={[styles.skipText, { color: mutedText }]}>跳过引导</ThemedText>
-            </Pressable>
-          </View>
-        </GuideSection>
+        {getGuideSection()}
       </Animated.View>
 
       <View style={styles.progressRow}>
-        {guideSections.map((section, index) => (
+        {Array.from({ length: totalSteps }).map((_, index) => (
           <View
-            key={section.id}
+            key={`progress-${index}`}
             style={[
               styles.progressDot,
               { borderColor },
               index <= currentStepIndex
                 ? {
-                    backgroundColor: section.accent,
-                    borderColor: section.accent,
+                    backgroundColor: getStepAccent(index),
+                    borderColor: getStepAccent(index),
                     opacity: 1,
                   }
                 : null,
