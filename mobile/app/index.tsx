@@ -26,6 +26,9 @@ import ParallaxScrollView from '@/components/parallax-scroll-view';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { ThemeCarousel } from '@/components/ThemePreview/ThemeCarousel';
+import { TourGuideStepOne } from '@/components/TourGuide/step1';
+import { TourGuideStepThree } from '@/components/TourGuide/step3';
+import { TourGuideStepTwo } from '@/components/TourGuide/step2';
 import {
   emotionPresets,
   memoryInsights,
@@ -227,42 +230,30 @@ export default function OnboardingScreen() {
     switch (currentStepIndex) {
       case 0:
         return (
-          <GuideSection
-            kicker="TAB · 日记"
-            title="沉浸式日记空间"
-            description="从场景灵感到图文速记，三种方式一屏掌握。"
-            accent="#9E8BFF"
+          <TourGuideStepOne
             borderColor={borderColor}
-            surfaceColor={surfaceColor}>
-            {renderDiaryStack()}
-            {renderOnboardingControls('#9E8BFF')}
-          </GuideSection>
+            surfaceColor={surfaceColor}
+            renderDiaryStack={renderDiaryStack}
+            renderOnboardingControls={renderOnboardingControls}
+          />
         );
       case 1:
         return (
-          <GuideSection
-            kicker="TAB · 时光轴"
-            title="今日节奏速览"
-            description="滑动到「时光轴」即可同步纵览时间与情绪。"
-            accent="#6ED0F6"
+          <TourGuideStepTwo
             borderColor={borderColor}
-            surfaceColor={surfaceColor}>
-            {renderTimelineStack()}
-            {renderOnboardingControls('#6ED0F6')}
-          </GuideSection>
+            surfaceColor={surfaceColor}
+            renderTimelineStack={renderTimelineStack}
+            renderOnboardingControls={renderOnboardingControls}
+          />
         );
       default:
         return (
-          <GuideSection
-            kicker="TAB · 记忆地图"
-            title="图谱洞察 · AI 增强"
-            description="AI 聚合记忆片段、情绪趋势与主题链接。"
-            accent="#F7C87C"
+          <TourGuideStepThree
             borderColor={borderColor}
-            surfaceColor={surfaceColor}>
-            {renderMemoryStack()}
-            {renderOnboardingControls('#F7C87C')}
-          </GuideSection>
+            surfaceColor={surfaceColor}
+            renderMemoryStack={renderMemoryStack}
+            renderOnboardingControls={renderOnboardingControls}
+          />
         );
     }
   };
@@ -350,16 +341,6 @@ type ActionPillProps = {
   descriptionColor: string;
 };
 
-type GuideSectionProps = {
-  kicker: string;
-  title: string;
-  description: string;
-  accent: string;
-  borderColor: string;
-  surfaceColor: string;
-  children: ReactNode;
-};
-
 const ActionPill = ({
   title,
   description,
@@ -376,29 +357,6 @@ const ActionPill = ({
       {description}
     </ThemedText>
   </Pressable>
-);
-
-const GuideSection = ({
-  kicker,
-  title,
-  description,
-  accent,
-  borderColor,
-  surfaceColor,
-  children,
-}: GuideSectionProps) => (
-  <View style={[styles.guideSection, { borderColor, backgroundColor: surfaceColor }]}>
-    <View style={styles.guideHeaderRow}>
-      <View style={{ flex: 1 }}>
-        <ThemedText style={[styles.guideKicker, { color: accent }]}>{kicker}</ThemedText>
-        <ThemedText type="title" style={styles.guideTitle}>
-          {title}
-        </ThemedText>
-        <ThemedText style={styles.guideDescription}>{description}</ThemedText>
-      </View>
-    </View>
-    <View style={{ gap: 16 }}>{children}</View>
-  </View>
 );
 
 const styles = StyleSheet.create({
@@ -452,32 +410,8 @@ const styles = StyleSheet.create({
     fontSize: 16,
     lineHeight: 22,
   },
-  guideSection: {
-    borderWidth: 1,
-    borderRadius: 24,
-    padding: 20,
-    marginTop: 20,
-    gap: 20,
-  },
   animatedSection: {
     width: '100%',
-  },
-  guideHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  guideKicker: {
-    fontSize: 13,
-    letterSpacing: 4,
-    textTransform: 'uppercase',
-  },
-  guideTitle: {
-    marginTop: 4,
-  },
-  guideDescription: {
-    marginTop: 4,
-    fontSize: 15,
-    lineHeight: 22,
   },
   insightRow: {
     flexDirection: 'row',
