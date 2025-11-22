@@ -75,7 +75,7 @@ export default function OnboardingScreen() {
   }, [currentStepIndex, slideAnim]);
 
   const finishOnboarding = () => {
-    router.replace('/(tabs)/diary');
+    router.replace('/(tabs)/record');
   };
 
   const goToNextStep = () => {

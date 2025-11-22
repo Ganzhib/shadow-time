@@ -19,11 +19,12 @@
 import { StyleSheet, Text, type TextProps } from 'react-native';
 
 import { useThemeColor } from '@/hooks/use-theme-color';
+import { Typography } from '@/constants/theme';
 
 export type ThemedTextProps = TextProps & {
   lightColor?: string;
   darkColor?: string;
-  type?: 'default' | 'title' | 'defaultSemiBold' | 'subtitle' | 'link';
+  type?: 'default' | 'title' | 'defaultSemiBold' | 'subtitle' | 'link' | 'caption' | 'captionMedium' | 'input';
 };
 
 export function ThemedText({
@@ -38,12 +39,15 @@ export function ThemedText({
   return (
     <Text
       style={[
-        { color },
+        typeof color === 'string' ? { color } : undefined,
         type === 'default' ? styles.default : undefined,
         type === 'title' ? styles.title : undefined,
         type === 'defaultSemiBold' ? styles.defaultSemiBold : undefined,
         type === 'subtitle' ? styles.subtitle : undefined,
         type === 'link' ? styles.link : undefined,
+        type === 'caption' ? styles.caption : undefined,
+        type === 'captionMedium' ? styles.captionMedium : undefined,
+        type === 'input' ? styles.input : undefined,
         style,
       ]}
       {...rest}
@@ -62,9 +66,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   title: {
-    fontSize: 32,
-    fontWeight: 'bold',
-    lineHeight: 32,
+    ...Typography.title,
   },
   subtitle: {
     fontSize: 20,
@@ -73,6 +75,17 @@ const styles = StyleSheet.create({
   link: {
     lineHeight: 30,
     fontSize: 16,
-    color: '#0a7ea4',
+  },
+  // 辅助文字（时间、地点、标签）- 12px
+  caption: {
+    ...Typography.caption,
+  },
+  // 辅助文字（时间、地点、标签）- 14px
+  captionMedium: {
+    ...Typography.captionMedium,
+  },
+  // 输入框文字
+  input: {
+    ...Typography.input,
   },
 });

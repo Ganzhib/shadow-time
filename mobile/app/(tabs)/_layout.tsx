@@ -30,29 +30,40 @@ export default function TabLayout() {
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: Colors[colorScheme ?? 'light'].tint,
+        tabBarActiveTintColor: Colors[colorScheme ?? 'light'].primary,
         headerShown: false,
         tabBarButton: HapticTab,
+        tabBarStyle: {
+          backgroundColor: Colors[colorScheme ?? 'light'].background,
+          borderTopColor: Colors[colorScheme ?? 'light'].border,
+        },
       }}>
       <Tabs.Screen
-        name="diary"
+        name="record"
         options={{
-          title: '日记',
+          title: '记录',
           tabBarIcon: ({ color }) => <IconSymbol size={28} name="square.and.pencil" color={color} />,
         }}
       />
       <Tabs.Screen
-        name="timeline"
+        name="my-diary"
         options={{
-          title: '时光轴',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="timeline.selection" color={color} />,
+          title: '我的日记',
+          tabBarIcon: ({ color }) => <IconSymbol size={28} name="book.closed" color={color} />,
         }}
       />
       <Tabs.Screen
-        name="memory-map"
+        name="atmosphere"
         options={{
-          title: '记忆地图',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="network" color={color} />,
+          title: '氛围馆',
+          tabBarIcon: ({ color }) => <IconSymbol size={28} name="sparkles" color={color} />,
+        }}
+      />
+      <Tabs.Screen
+        name="profile"
+        options={{
+          title: '我的',
+          tabBarIcon: ({ color }) => <IconSymbol size={28} name="person.circle" color={color} />,
         }}
       />
     </Tabs>
