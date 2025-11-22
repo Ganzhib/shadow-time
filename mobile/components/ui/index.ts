@@ -18,5 +18,4 @@
 
 export { Card } from './card';
 export { MoodCard } from './mood-card';
-export { Collapsible } from './collapsible';
 export { IconSymbol } from './icon-symbol';
