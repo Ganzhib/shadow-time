@@ -12,7 +12,7 @@
  * See the Mulan PSL v2 for more details.
  */
 
-import React, { useRef, useState } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import { Animated, PanResponder, StyleSheet, View, Dimensions } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { MoodColors } from '@/constants/theme';
@@ -29,6 +29,29 @@ export const DragStep: React.FC<StepComponentProps> = ({
   const pan = useRef(new Animated.ValueXY()).current;
   const targetScale = useRef(new Animated.Value(1)).current;
 
+  useEffect(() => {
+    const listenerId = pan.x.addListener(({ value }) => {
+      const dragX = value + (pan.x as any)._offset;
+      const targetX = width - 150;
+      
+      if (Math.abs(dragX - targetX) < TARGET_ZONE_WIDTH && !completed) {
+        Animated.spring(targetScale, {
+          toValue: 1.2,
+          useNativeDriver: true,
+        }).start();
+      } else {
+        Animated.spring(targetScale, {
+          toValue: 1,
+          useNativeDriver: true,
+        }).start();
+      }
+    });
+
+    return () => {
+      pan.x.removeListener(listenerId);
+    };
+  }, [pan.x, targetScale, completed]);
+
   const panResponder = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
@@ -41,22 +64,6 @@ export const DragStep: React.FC<StepComponentProps> = ({
       },
       onPanResponderMove: Animated.event([null, { dx: pan.x, dy: pan.y }], {
         useNativeDriver: false,
-        listener: (event, gestureState) => {
-          const dragX = (pan.x as any)._value + (pan.x as any)._offset;
-          const targetX = width - 150;
-          
-          if (Math.abs(dragX - targetX) < TARGET_ZONE_WIDTH && !completed) {
-            Animated.spring(targetScale, {
-              toValue: 1.2,
-              useNativeDriver: true,
-            }).start();
-          } else {
-            Animated.spring(targetScale, {
-              toValue: 1,
-              useNativeDriver: true,
-            }).start();
-          }
-        },
       }),
       onPanResponderRelease: () => {
         pan.flattenOffset();

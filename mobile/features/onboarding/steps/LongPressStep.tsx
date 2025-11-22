@@ -29,7 +29,7 @@ export const LongPressStep: React.FC<StepComponentProps> = ({
   const [completed, setCompleted] = useState(false);
   const progress = useRef(new Animated.Value(0)).current;
   const scale = useRef(new Animated.Value(1)).current;
-  const timerRef = useRef<NodeJS.Timeout | null>(null);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     return () => {
