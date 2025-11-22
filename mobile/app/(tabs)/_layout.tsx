@@ -42,28 +42,28 @@ export default function TabLayout() {
         name="record"
         options={{
           title: '记录',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="square.and.pencil" color={color} />,
+          tabBarIcon: ({ color }) => <IconSymbol size={28} name="pencil.and.list.clipboard" color={color} />,
         }}
       />
       <Tabs.Screen
         name="my-diary"
         options={{
           title: '我的日记',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="book.closed" color={color} />,
+          tabBarIcon: ({ color }) => <IconSymbol size={28} name="book.fill" color={color} />,
         }}
       />
       <Tabs.Screen
         name="atmosphere"
         options={{
           title: '氛围馆',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="sparkles" color={color} />,
+          tabBarIcon: ({ color }) => <IconSymbol size={28} name="wand.and.stars" color={color} />,
         }}
       />
       <Tabs.Screen
         name="profile"
         options={{
           title: '我的',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="person.circle" color={color} />,
+          tabBarIcon: ({ color }) => <IconSymbol size={28} name="person.circle.fill" color={color} />,
         }}
       />
     </Tabs>
