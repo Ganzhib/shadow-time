@@ -11,72 +11,66 @@
  * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
  * See the Mulan PSL v2 for more details.
  * 
- * @fileoverview [Brief description of this file]
+ * @fileoverview Auth controller for handling authentication HTTP requests
  * @author 甘智斌
  * @created 2025
  */
 
-import type { NextFunction, Request, Response } from 'express';
-
+import type { Request, Response } from 'express';
+import { BaseController } from './base.controller.js';
 import { AuthService } from '../services/auth.service.js';
 
-export class AuthController {
-  private readonly service = new AuthService();
-
-  async register(req: Request, res: Response, next: NextFunction) {
-    try {
-      const payload = await this.service.register(req.body);
-      res.status(201).json(payload);
-    } catch (error) {
-      next(error);
-    }
+/**
+ * Controller for authentication-related endpoints
+ */
+export class AuthController extends BaseController {
+  constructor(private readonly authService: AuthService) {
+    super();
   }
 
-  async login(req: Request, res: Response, next: NextFunction) {
-    try {
-      const payload = await this.service.login(req.body);
-      res.json(payload);
-    } catch (error) {
-      next(error);
-    }
-  }
+  /**
+   * POST /auth/register - Register a new user
+   */
+  register = this.handleRequest(async (req: Request, res: Response) => {
+    const payload = await this.authService.register(req.body);
+    res.status(201).json(payload);
+  });
 
-  async refreshToken(req: Request, res: Response, next: NextFunction) {
-    try {
-      const payload = await this.service.refreshToken(req.body);
-      res.json(payload);
-    } catch (error) {
-      next(error);
-    }
-  }
+  /**
+   * POST /auth/login - Login user
+   */
+  login = this.handleRequest(async (req: Request) => {
+    return await this.authService.login(req.body);
+  });
 
-  async getProfile(req: Request, res: Response, next: NextFunction) {
-    try {
-      const userId = req.headers['x-user-id'] as string;
-      const payload = await this.service.getProfile(userId);
-      res.json(payload);
-    } catch (error) {
-      next(error);
-    }
-  }
+  /**
+   * POST /auth/refresh - Refresh access token
+   */
+  refreshToken = this.handleRequest(async (req: Request) => {
+    return await this.authService.refreshToken(req.body);
+  });
 
-  async updateProfile(req: Request, res: Response, next: NextFunction) {
-    try {
-      const userId = req.headers['x-user-id'] as string;
-      const payload = await this.service.updateProfile(userId, req.body);
-      res.json(payload);
-    } catch (error) {
-      next(error);
-    }
-  }
+  /**
+   * GET /auth/profile - Get user profile
+   */
+  getProfile = this.handleRequest(async (req: Request) => {
+    const userId = this.getUserId(req);
+    return await this.authService.getProfile(userId);
+  });
 
-  async logout(req: Request, res: Response, next: NextFunction) {
-    try {
-      const payload = await this.service.logout();
-      res.json(payload);
-    } catch (error) {
-      next(error);
-    }
-  }
+  /**
+   * PUT /auth/profile - Update user profile
+   */
+  updateProfile = this.handleRequest(async (req: Request) => {
+    const userId = this.getUserId(req);
+    return await this.authService.updateProfile(userId, req.body);
+  });
+
+  /**
+   * POST /auth/logout - Logout user
+   */
+  logout = this.handleRequest(async () => {
+    return await this.authService.logout();
+  });
 }
 
