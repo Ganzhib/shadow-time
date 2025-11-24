@@ -128,14 +128,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 16,
     paddingVertical: 24,
+    height: 200,
   },
   celebrationEmoji: {
     fontSize: 80,
+    lineHeight: 80,
   },
   title: {
     fontSize: 36,
     fontWeight: '700',
     textAlign: 'center',
+    lineHeight: 48,
   },
   subtitle: {
     fontSize: 16,

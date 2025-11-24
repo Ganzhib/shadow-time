@@ -190,6 +190,7 @@ const styles = StyleSheet.create({
   },
   cardEmoji: {
     fontSize: 40,
+    lineHeight: 40,
   },
   cardText: {
     fontSize: 14,
