@@ -7,7 +7,8 @@ Thumbs.db
 .vscode/
 .vscode-test/
 .idea/
-
+.kiro/
+.cursor/
 # 脚本先不上传
 scripts/
 
