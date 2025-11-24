@@ -11,75 +11,53 @@
  * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
  * See the Mulan PSL v2 for more details.
  * 
- * @fileoverview [Brief description of this file]
+ * @fileoverview Theme controller for handling HTTP requests
  * @author 甘智斌
  * @created 2025
  */
 
-import type { NextFunction, Request, Response } from 'express';
-
+import type { Request } from 'express';
+import { BaseController } from './base.controller.js';
 import { ThemeService } from '../services/theme.service.js';
+import { ApplyThemeInputSchema, ThemeIdSchema } from '../validators/theme.validator.js';
 
-export class ThemeController {
-  private readonly service = new ThemeService();
-
-  async list(req: Request, res: Response, next: NextFunction) {
-    try {
-      const userId = req.headers['x-user-id'] as string;
-      const themes = await this.service.list(userId);
-      res.json({ items: themes });
-    } catch (error) {
-      next(error);
-    }
+/**
+ * Controller for theme-related endpoints
+ */
+export class ThemeController extends BaseController {
+  constructor(private readonly themeService: ThemeService) {
+    super();
   }
 
-  async detail(req: Request, res: Response, next: NextFunction) {
-    try {
-      const theme = await this.service.detail(req.params.id);
-      res.json(theme);
-    } catch (error) {
-      next(error);
-    }
-  }
+  /**
+   * GET /theme - Get list of all themes
+   */
+  list = this.handleRequest(async () => {
+    return await this.themeService.list();
+  });
 
-  async create(req: Request, res: Response, next: NextFunction) {
-    try {
-      const userId = req.headers['x-user-id'] as string;
-      const theme = await this.service.create(userId, req.body);
-      res.status(201).json(theme);
-    } catch (error) {
-      next(error);
-    }
-  }
+  /**
+   * GET /theme/:id - Get theme details
+   */
+  detail = this.handleRequest(async (req: Request) => {
+    const { id } = ThemeIdSchema.parse(req.params);
+    return await this.themeService.detail(id);
+  });
 
-  async update(req: Request, res: Response, next: NextFunction) {
-    try {
-      const userId = req.headers['x-user-id'] as string;
-      const theme = await this.service.update(userId, req.params.id, req.body);
-      res.json(theme);
-    } catch (error) {
-      next(error);
-    }
-  }
+  /**
+   * POST /theme/apply - Apply a theme for the user
+   */
+  apply = this.handleRequest(async (req: Request) => {
+    const userId = this.getUserId(req);
+    const { theme_id } = ApplyThemeInputSchema.parse(req.body);
+    return await this.themeService.apply(userId, theme_id);
+  });
 
-  async remove(req: Request, res: Response, next: NextFunction) {
-    try {
-      const userId = req.headers['x-user-id'] as string;
-      await this.service.remove(userId, req.params.id);
-      res.status(204).end();
-    } catch (error) {
-      next(error);
-    }
-  }
-
-  async getUserTheme(req: Request, res: Response, next: NextFunction) {
-    try {
-      const userId = req.headers['x-user-id'] as string;
-      const theme = await this.service.getUserTheme(userId);
-      res.json(theme);
-    } catch (error) {
-      next(error);
-    }
-  }
+  /**
+   * GET /theme/user - Get user's current theme preference
+   */
+  getUserTheme = this.handleRequest(async (req: Request) => {
+    const userId = this.getUserId(req);
+    return await this.themeService.getUserTheme(userId);
+  });
 }
-
