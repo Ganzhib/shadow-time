@@ -125,7 +125,7 @@ export const SwipeStep: React.FC<StepComponentProps> = ({
           滑动探索情绪
         </ThemedText>
         <ThemedText style={styles.hint}>
-          👈 左右滑动屏幕 {swipeCount}/2 次
+          👈 左右滑动屏幕 {swipeCount}/3 次
         </ThemedText>
       </View>
 
@@ -145,7 +145,9 @@ export const SwipeStep: React.FC<StepComponentProps> = ({
             styles.card,
             { backgroundColor: currentMood.color },
           ]}>
-          <ThemedText style={styles.emoji}>{currentMood.emoji}</ThemedText>
+          <View style={styles.emojiContainer}>
+            <ThemedText style={styles.emoji}>{currentMood.emoji}</ThemedText>
+          </View>
           <ThemedText style={styles.moodLabel}>{currentMood.label}</ThemedText>
           <ThemedText style={styles.moodDescription}>
             {currentIndex === 0 && '充满活力的一天'}
@@ -206,8 +208,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 16,
   },
+  emojiContainer: {
+    height: 100,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 4,
+  },
   emoji: {
     fontSize: 80,
+    lineHeight: 100,
+    textAlign: 'center',
   },
   moodLabel: {
     fontSize: 28,
