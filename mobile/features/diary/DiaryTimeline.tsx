@@ -18,10 +18,10 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import { View, StyleSheet, ActivityIndicator } from 'react-native';
-import { MoodCard } from '../../components/ui/mood-card';
-import { ThemedText } from '../../components/themed-text';
-import { diaryAPI } from '../../services/api';
-import type { MoodType } from '../../constants/theme';
+import { MoodCard } from '@/components/ui/mood-card';
+import { ThemedText } from '@/components/themed-text';
+import { diaryAPI } from '@/services';
+import type { MoodType } from '@/constants/theme';
 
 type DiaryEntry = {
   id: string;
@@ -43,6 +43,8 @@ type DiaryTimelineProps = {
   sceneFilter: string | null;
   searchQuery: string;
 };
+
+
 
 export function DiaryTimeline({
   moodFilter,
@@ -94,34 +96,9 @@ export function DiaryTimeline({
     }
   };
 
-  // 实现筛选逻辑
-  const filteredDiaries = useMemo(() => {
-    let filtered = [...diaries];
-
-    // 情绪筛选
-    if (moodFilter) {
-      filtered = filtered.filter(diary => diary.mood === moodFilter);
-    }
-
-    // 场景筛选
-    if (sceneFilter) {
-      filtered = filtered.filter(diary => 
-        diary.scenes?.includes(sceneFilter) || diary.tags?.includes(sceneFilter)
-      );
-    }
-
-    // 搜索筛选
-    if (searchQuery.trim()) {
-      const query = searchQuery.toLowerCase();
-      filtered = filtered.filter(diary =>
-        diary.title.toLowerCase().includes(query) ||
-        diary.content.toLowerCase().includes(query) ||
-        diary.tags?.some(tag => tag.toLowerCase().includes(query))
-      );
-    }
-
-    return filtered;
-  }, [diaries, moodFilter, sceneFilter, searchQuery]);
+  // 直接使用从 API 返回的数据，不需要客户端再次筛选
+  // 因为筛选已经在 loadDiaries() 中通过 API 参数完成了
+  const filteredDiaries = diaries;
 
   if (loading) {
     return (

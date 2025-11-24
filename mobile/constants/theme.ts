@@ -24,7 +24,7 @@
 import { Platform } from 'react-native';
 
 // 情绪类型定义
-export type MoodType = 'happy' | 'calm' | 'healing' | 'irritated' | 'sad' | 'tired' | 'surprised' | 'normal';
+export type MoodType = 'happy' | 'calm' | 'healing' | 'irritated' | 'sad' | 'tired' | 'surprised' | 'normal' | 'joy' | 'excited' | 'focus';
 
 // 主色调：低饱和的「雾霾蓝」，传递平静、治愈的基调
 const primaryColor = '#B3C6E7';
@@ -39,6 +39,9 @@ export const MoodColors: Record<MoodType, string> = {
   tired: '#D7CCC8',      // 疲惫：浅棕
   surprised: '#FFF9C4',  // 惊喜：浅黄
   normal: '#F5F5F5',     // 普通：浅灰
+  joy: '#FFE0B2',        // 喜悦：浅橙（同happy）
+  excited: '#FFD54F',    // 兴奋：金黄
+  focus: '#B2DFDB',      // 专注：浅青
 };
 
 // 中性色系统

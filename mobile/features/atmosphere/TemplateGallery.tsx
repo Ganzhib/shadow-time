@@ -16,27 +16,75 @@
  * @created 2025
  */
 
-import { View, StyleSheet, Pressable } from 'react-native';
+import { useState, useEffect } from 'react';
+import { View, StyleSheet, Pressable, ActivityIndicator } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { Card } from '@/components/ui/card';
 import { MoodColors } from '@/constants/theme';
-
-const templates = [
-  { id: '1', name: '旅行日记', scene: '旅行', color: MoodColors.happy },
-  { id: '2', name: '节日记录', scene: '节日', color: MoodColors.surprised },
-  { id: '3', name: '独处时光', scene: '独处', color: MoodColors.calm },
-  { id: '4', name: '美食探店', scene: '美食', color: MoodColors.healing },
-];
+import { atmosphereAPI } from '@/services';
+import type { Template } from '@/services';
 
 export function TemplateGallery() {
+  const [templates, setTemplates] = useState<Template[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    loadTemplates();
+  }, []);
+
+  const loadTemplates = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const data = await atmosphereAPI.getTemplates();
+      setTemplates(data);
+    } catch (err) {
+      console.error('加载模板失败:', err);
+      setError('加载失败，请重试');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <View style={styles.centerContainer}>
+        <ActivityIndicator size="large" />
+        <ThemedText type="caption" style={styles.hint}>
+          加载中...
+        </ThemedText>
+      </View>
+    );
+  }
+
+  if (error) {
+    return (
+      <View style={styles.centerContainer}>
+        <ThemedText style={styles.errorText}>{error}</ThemedText>
+      </View>
+    );
+  }
+
+  if (templates.length === 0) {
+    return (
+      <View style={styles.centerContainer}>
+        <ThemedText style={styles.emptyText}>暂无模板</ThemedText>
+      </View>
+    );
+  }
+
   return (
     <View style={styles.container}>
       {templates.map(template => (
         <Pressable key={template.id} onPress={() => console.log('使用模板:', template.id)}>
-          <Card backgroundColor={template.color} style={styles.templateCard}>
+          <Card backgroundColor={MoodColors.calm} style={styles.templateCard}>
             <ThemedText style={styles.templateName}>{template.name}</ThemedText>
-            <ThemedText type="caption" style={styles.templateScene}>
-              #{template.scene}
+            <ThemedText type="caption" style={styles.templateDescription}>
+              {template.description}
+            </ThemedText>
+            <ThemedText type="caption" style={styles.templateCategory}>
+              #{template.category}
             </ThemedText>
           </Card>
         </Pressable>
@@ -50,6 +98,13 @@ const styles = StyleSheet.create({
     padding: 16,
     gap: 12,
   },
+  centerContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: 60,
+    gap: 8,
+  },
   templateCard: {
     minHeight: 100,
     justifyContent: 'center',
@@ -59,7 +114,22 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     marginBottom: 4,
   },
-  templateScene: {
+  templateDescription: {
+    fontSize: 14,
+    marginBottom: 8,
+    opacity: 0.8,
+  },
+  templateCategory: {
     fontSize: 13,
+  },
+  hint: {
+    textAlign: 'center',
+  },
+  errorText: {
+    fontSize: 16,
+    color: '#ff6b6b',
+  },
+  emptyText: {
+    fontSize: 16,
   },
 });

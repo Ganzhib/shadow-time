@@ -16,41 +16,125 @@
  * @created 2025
  */
 
-import { View, StyleSheet } from 'react-native';
+import { useState, useEffect } from 'react';
+import { View, StyleSheet, ActivityIndicator, Pressable } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { MoodCard } from '@/components/ui/mood-card';
-
-const publicDiaries = [
-  {
-    id: '1',
-    mood: 'happy' as const,
-    title: '海边的日落',
-    content: '今天在海边看到了最美的日落，橘色的天空让人心情愉悦。',
-    time: '2小时前',
-  },
-  {
-    id: '2',
-    mood: 'calm' as const,
-    title: '雨天读书',
-    content: '窗外下着小雨，我在咖啡馆里读完了一本书。',
-    time: '5小时前',
-  },
-];
+import { atmosphereAPI } from '@/services';
+import type { PublicDiary } from '@/services';
+import type { MoodType } from '@/constants/theme';
 
 export function PublicDiaries() {
+  const [diaries, setDiaries] = useState<PublicDiary[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    loadPublicDiaries();
+  }, []);
+
+  const loadPublicDiaries = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const response = await atmosphereAPI.getPublicDiaries({
+        page: 1,
+        pageSize: 20,
+        sortBy: 'latest',
+      });
+      setDiaries(response.items);
+    } catch (err) {
+      console.error('加载公开日记失败:', err);
+      setError('加载失败，请重试');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleLike = async (diaryId: string) => {
+    try {
+      const result = await atmosphereAPI.likePublicDiary(diaryId);
+      // 更新本地状态
+      setDiaries(prev =>
+        prev.map(d =>
+          d.id === diaryId
+            ? { ...d, likes: result.likes, isLiked: !d.isLiked }
+            : d
+        )
+      );
+    } catch (err) {
+      console.error('点赞失败:', err);
+    }
+  };
+
+  const formatTime = (createdAt: string) => {
+    const now = new Date();
+    const created = new Date(createdAt);
+    const diffMs = now.getTime() - created.getTime();
+    const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
+    
+    if (diffHours < 1) {
+      const diffMinutes = Math.floor(diffMs / (1000 * 60));
+      return `${diffMinutes}分钟前`;
+    } else if (diffHours < 24) {
+      return `${diffHours}小时前`;
+    } else {
+      const diffDays = Math.floor(diffHours / 24);
+      return `${diffDays}天前`;
+    }
+  };
+
+  if (loading) {
+    return (
+      <View style={styles.centerContainer}>
+        <ActivityIndicator size="large" />
+        <ThemedText type="caption" style={styles.hint}>
+          加载中...
+        </ThemedText>
+      </View>
+    );
+  }
+
+  if (error) {
+    return (
+      <View style={styles.centerContainer}>
+        <ThemedText style={styles.errorText}>{error}</ThemedText>
+      </View>
+    );
+  }
+
+  if (diaries.length === 0) {
+    return (
+      <View style={styles.centerContainer}>
+        <ThemedText style={styles.emptyText}>暂无公开日记</ThemedText>
+      </View>
+    );
+  }
+
   return (
     <View style={styles.container}>
       <ThemedText type="caption" style={styles.hint}>
         匿名展示，聚焦氛围分享
       </ThemedText>
-      {publicDiaries.map(diary => (
-        <MoodCard
-          key={diary.id}
-          mood={diary.mood}
-          title={diary.title}
-          content={diary.content}
-          time={diary.time}
-        />
+      {diaries.map(diary => (
+        <View key={diary.id}>
+          <MoodCard
+            mood={diary.mood as MoodType}
+            title={diary.title}
+            content={diary.content}
+            time={formatTime(diary.createdAt)}
+          />
+          <View style={styles.diaryFooter}>
+            <ThemedText type="caption" style={styles.username}>
+              @{diary.username}
+            </ThemedText>
+            <Pressable onPress={() => handleLike(diary.id)} style={styles.likeButton}>
+              <ThemedText style={styles.likeText}>
+                {diary.isLiked ? '❤️' : '🤍'} {diary.likes}
+              </ThemedText>
+            </Pressable>
+          </View>
+        </View>
       ))}
     </View>
   );
@@ -61,8 +145,40 @@ const styles = StyleSheet.create({
     padding: 16,
     gap: 16,
   },
+  centerContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: 60,
+    gap: 8,
+  },
   hint: {
     textAlign: 'center',
     marginBottom: 8,
+  },
+  diaryFooter: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    marginTop: -8,
+  },
+  username: {
+    fontSize: 12,
+    opacity: 0.6,
+  },
+  likeButton: {
+    padding: 4,
+  },
+  likeText: {
+    fontSize: 14,
+  },
+  errorText: {
+    fontSize: 16,
+    color: '#ff6b6b',
+  },
+  emptyText: {
+    fontSize: 16,
   },
 });

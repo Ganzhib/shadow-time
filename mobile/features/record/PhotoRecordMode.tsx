@@ -22,7 +22,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { ThemedText } from '@/components/themed-text';
 import { Colors, Typography, VisualElements, NeutralColors } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { recordAPI, weatherAPI } from '@/services/api';
+import { recordAPI, weatherAPI } from '@/services';
 
 type PhotoFilter = '暖调' | '冷调' | '复古' | '清新';
 

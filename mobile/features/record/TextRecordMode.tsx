@@ -24,7 +24,7 @@ import { MoodChips } from '@/components/MoodChips';
 import { emotionPresets, scenePresets } from '@/constants/mockData';
 import { Colors, Typography, VisualElements, NeutralColors } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { recordAPI } from '@/services/api';
+import { recordAPI } from '@/services';
 import type { MoodType } from '@/constants/theme';
 
 const DRAFT_KEY = 'text_record_draft';

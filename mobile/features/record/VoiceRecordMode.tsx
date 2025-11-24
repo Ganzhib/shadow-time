@@ -24,7 +24,7 @@ import { MoodChips } from '@/components/MoodChips';
 import { emotionPresets } from '@/constants/mockData';
 import { Colors, VisualElements, NeutralColors } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { recordAPI } from '@/services/api';
+import { recordAPI } from '@/services';
 
 type RecordingState = 'idle' | 'recording' | 'paused' | 'completed';
 type BackgroundSound = '雨声' | '咖啡馆' | '轻音乐' | '无';
