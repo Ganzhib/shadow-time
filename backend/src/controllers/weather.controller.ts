@@ -11,52 +11,58 @@
  * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
  * See the Mulan PSL v2 for more details.
  * 
- * @fileoverview [Brief description of this file]
+ * @fileoverview Weather Controller - handles weather-related HTTP requests
  * @author 甘智斌
  * @created 2025
  */
 
-import type { NextFunction, Request, Response } from 'express';
+import type { Request } from 'express';
+import { BaseController } from './base.controller.js';
+import { WeatherService, type WeatherQuery } from '../services/weather.service.js';
 
-import { WeatherService } from '../services/weather.service.js';
+/**
+ * Weather Controller
+ * 
+ * Handles HTTP requests for weather data
+ * Supports location-based and coordinate-based queries
+ * 
+ * Requirements: 7.1-7.4
+ */
+export class WeatherController extends BaseController {
+  constructor(private readonly weatherService: WeatherService) {
+    super();
+  }
 
-const DEFAULT_LOCATION = '101010100';
+  /**
+   * Get current weather
+   * 
+   * Query parameters:
+   * - location: Location name (e.g., "Beijing", "New York")
+   * - latitude: Latitude coordinate
+   * - longitude: Longitude coordinate
+   * 
+   * @route GET /api/weather/current
+   */
+  getCurrent = this.handleRequest(async (req: Request) => {
+    const query: WeatherQuery = {};
 
-export class WeatherController {
-  private readonly service = new WeatherService();
-
-  async current(req: Request, res: Response, next: NextFunction) {
-    try {
-      const location = normalizeLocation(req.query.location);
-      const lang = typeof req.query.lang === 'string' && req.query.lang.trim().length > 0 ? req.query.lang.trim() : undefined;
-      const unit = normalizeUnit(req.query.unit);
-
-      const weather = await this.service.getWeather(location, { lang, unit });
-
-      res.json({
-        location,
-        fetchedAt: weather.fetchedAt,
-        link: weather.link,
-        now: weather.now,
-        refer: weather.refer,
-      });
-    } catch (error) {
-      next(error);
+    // Extract location from query parameters
+    if (req.query.location && typeof req.query.location === 'string') {
+      query.location = req.query.location.trim();
     }
-  }
-}
 
-function normalizeLocation(raw: unknown) {
-  if (typeof raw === 'string' && raw.trim().length > 0) {
-    return raw.trim();
-  }
-  return DEFAULT_LOCATION;
-}
+    // Extract coordinates from query parameters
+    if (req.query.latitude && req.query.longitude) {
+      const lat = parseFloat(req.query.latitude as string);
+      const lon = parseFloat(req.query.longitude as string);
 
-function normalizeUnit(raw: unknown) {
-  if (typeof raw !== 'string') {
-    return undefined;
-  }
-  const lower = raw.toLowerCase();
-  return lower === 'i' || lower === 'm' ? (lower as 'i' | 'm') : undefined;
+      if (!isNaN(lat) && !isNaN(lon)) {
+        query.latitude = lat;
+        query.longitude = lon;
+      }
+    }
+
+    // Get weather data from service
+    return await this.weatherService.getCurrent(query);
+  });
 }
