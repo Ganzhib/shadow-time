@@ -23,8 +23,12 @@ import { AuthController } from '../controllers/auth.controller.js';
 const router = Router();
 const controller = new AuthController();
 
+router.post('/register', (req, res, next) => controller.register(req, res, next));
 router.post('/login', (req, res, next) => controller.login(req, res, next));
-router.post('/verify', (req, res, next) => controller.verifyOtp(req, res, next));
+router.post('/refresh', (req, res, next) => controller.refreshToken(req, res, next));
+router.post('/logout', (req, res, next) => controller.logout(req, res, next));
+router.get('/profile', (req, res, next) => controller.getProfile(req, res, next));
+router.put('/profile', (req, res, next) => controller.updateProfile(req, res, next));
 
 export default router;
 

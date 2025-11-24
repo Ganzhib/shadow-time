@@ -18,7 +18,7 @@
 
 import type { NextFunction, Request, Response } from 'express';
 
-import { AnalyticsService } from '../services/ai.service.js';
+import { AnalyticsService } from '../services/analytics.service.js';
 
 export class AnalyticsController {
   private readonly service = new AnalyticsService();
