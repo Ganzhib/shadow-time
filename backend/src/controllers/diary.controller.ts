@@ -11,95 +11,100 @@
  * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
  * See the Mulan PSL v2 for more details.
  * 
- * @fileoverview [Brief description of this file]
+ * @fileoverview Diary controller for handling HTTP requests
  * @author 甘智斌
  * @created 2025
  */
 
-import type { NextFunction, Request, Response } from 'express';
-
+import type { Request, Response } from 'express';
+import { BaseController } from './base.controller.js';
 import { DiaryService } from '../services/diary.service.js';
+import {
+  DiaryInputSchema,
+  DiaryUpdateSchema,
+  DiaryListQuerySchema,
+  CalendarQuerySchema,
+  DiaryIdSchema,
+} from '../validators/diary.validator.js';
 
-export class DiaryController {
-  private readonly service = new DiaryService();
-
-  async list(req: Request, res: Response, next: NextFunction) {
-    try {
-      const userId = req.headers['x-user-id'] as string;
-      const diaries = await this.service.list(userId, req.query);
-      res.json(diaries);
-    } catch (error) {
-      next(error);
-    }
+/**
+ * Controller for diary-related endpoints
+ */
+export class DiaryController extends BaseController {
+  constructor(private readonly diaryService: DiaryService) {
+    super();
   }
 
-  async timeline(req: Request, res: Response, next: NextFunction) {
-    try {
-      const userId = req.headers['x-user-id'] as string;
-      const diaries = await this.service.timeline(userId, req.query);
-      res.json(diaries);
-    } catch (error) {
-      next(error);
-    }
-  }
+  /**
+   * GET /diary - Get paginated list of diaries
+   */
+  list = this.handleRequest(async (req: Request) => {
+    const userId = this.getUserId(req);
+    const query = DiaryListQuerySchema.parse(req.query);
+    return await this.diaryService.list(userId, query);
+  });
 
-  async calendar(req: Request, res: Response, next: NextFunction) {
-    try {
-      const userId = req.headers['x-user-id'] as string;
-      const calendar = await this.service.calendar(userId, req.query);
-      res.json(calendar);
-    } catch (error) {
-      next(error);
-    }
-  }
+  /**
+   * GET /diary/timeline - Get diary timeline
+   */
+  timeline = this.handleRequest(async (req: Request) => {
+    const userId = this.getUserId(req);
+    const query = DiaryListQuerySchema.parse(req.query);
+    return await this.diaryService.timeline(userId, query);
+  });
 
-  async detail(req: Request, res: Response, next: NextFunction) {
-    try {
-      const userId = req.headers['x-user-id'] as string;
-      const diary = await this.service.detail(userId, req.params.id);
-      res.json(diary);
-    } catch (error) {
-      next(error);
-    }
-  }
+  /**
+   * GET /diary/calendar - Get calendar view of diaries
+   */
+  calendar = this.handleRequest(async (req: Request) => {
+    const userId = this.getUserId(req);
+    const { year, month } = CalendarQuerySchema.parse(req.query);
+    return await this.diaryService.calendar(userId, year, month);
+  });
 
-  async create(req: Request, res: Response, next: NextFunction) {
-    try {
-      const userId = req.headers['x-user-id'] as string;
-      const diary = await this.service.create(userId, req.body);
-      res.status(201).json(diary);
-    } catch (error) {
-      next(error);
-    }
-  }
+  /**
+   * GET /diary/:id - Get diary details
+   */
+  detail = this.handleRequest(async (req: Request) => {
+    const userId = this.getUserId(req);
+    const { id } = DiaryIdSchema.parse(req.params);
+    return await this.diaryService.detail(userId, id);
+  });
 
-  async update(req: Request, res: Response, next: NextFunction) {
-    try {
-      const userId = req.headers['x-user-id'] as string;
-      const diary = await this.service.update(userId, req.params.id, req.body);
-      res.json(diary);
-    } catch (error) {
-      next(error);
-    }
-  }
+  /**
+   * POST /diary - Create a new diary
+   */
+  create = this.handleRequest(async (req: Request) => {
+    const userId = this.getUserId(req);
+    const input = DiaryInputSchema.parse(req.body);
+    return await this.diaryService.create(userId, input);
+  });
 
-  async remove(req: Request, res: Response, next: NextFunction) {
-    try {
-      const userId = req.headers['x-user-id'] as string;
-      await this.service.remove(userId, req.params.id);
-      res.status(204).end();
-    } catch (error) {
-      next(error);
-    }
-  }
+  /**
+   * PUT /diary/:id - Update an existing diary
+   */
+  update = this.handleRequest(async (req: Request) => {
+    const userId = this.getUserId(req);
+    const { id } = DiaryIdSchema.parse(req.params);
+    const input = DiaryUpdateSchema.parse(req.body);
+    return await this.diaryService.update(userId, id, input);
+  });
 
-  async publicDiaries(req: Request, res: Response, next: NextFunction) {
-    try {
-      const diaries = await this.service.publicDiaries(req.query);
-      res.json(diaries);
-    } catch (error) {
-      next(error);
-    }
-  }
+  /**
+   * DELETE /diary/:id - Delete a diary
+   */
+  remove = this.handleRequest(async (req: Request, res: Response) => {
+    const userId = this.getUserId(req);
+    const { id } = DiaryIdSchema.parse(req.params);
+    await this.diaryService.remove(userId, id);
+    res.json({ success: true });
+  });
+
+  /**
+   * GET /diary/public - Get public diaries
+   */
+  publicDiaries = this.handleRequest(async (req: Request) => {
+    const query = DiaryListQuerySchema.parse(req.query);
+    return await this.diaryService.publicDiaries(query);
+  });
 }
-

@@ -11,246 +11,186 @@
  * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
  * See the Mulan PSL v2 for more details.
  * 
- * @fileoverview [Brief description of this file]
+ * @fileoverview Diary service for business logic
  * @author 甘智斌
  * @created 2025
  */
 
-import { z } from 'zod';
-import { createClient } from '@supabase/supabase-js';
+import { DiaryRepository } from '../repositories/diary.repository.js';
+import { NotFoundError, ForbiddenError } from '../utils/errors.js';
+import { extractDate, getMonthRange } from '../utils/date.js';
+import { buildPaginatedResponse } from '../utils/pagination.js';
+import type {
+  Diary,
+  DiaryInput,
+  DiaryListQuery,
+  DiaryListResponse,
+  DiaryCalendarResponse,
+} from '../models/diary.model.js';
 
-const supabase = createClient(
-  process.env.SUPABASE_URL!,
-  process.env.SUPABASE_KEY!
-);
-
-const diarySchema = z.object({
-  title: z.string().min(1),
-  content: z.string().min(1),
-  mood: z.string().optional(),
-  scene: z.string().optional(),
-  tags: z.array(z.string()).default([]),
-  attachments: z.array(z.string()).default([]),
-  weather: z.object({
-    temperature: z.number(),
-    condition: z.string(),
-    location: z.string(),
-  }).optional(),
-  visibility: z.enum(['public', 'private']).default('private'),
-});
-
-export type DiaryInput = z.infer<typeof diarySchema>;
-
+/**
+ * Service for diary-related business logic
+ */
 export class DiaryService {
-  // 获取日记列表
-  async list(userId: string, query: unknown) {
-    const params = z.object({
-      page: z.coerce.number().default(1),
-      pageSize: z.coerce.number().default(20),
-      mood: z.string().optional(),
-      scene: z.string().optional(),
-      search: z.string().optional(),
-      visibility: z.enum(['public', 'private']).optional(),
-    }).parse(query);
+  constructor(private readonly diaryRepo: DiaryRepository) {}
 
-    let queryBuilder = supabase
-      .from('diaries')
-      .select('*', { count: 'exact' })
-      .eq('user_id', userId)
-      .order('created_at', { ascending: false });
+  /**
+   * Get paginated list of diaries for a user
+   * @param userId - The user ID
+   * @param query - Query parameters for filtering and pagination
+   * @returns Paginated diary list response
+   */
+  async list(userId: string, query: DiaryListQuery): Promise<DiaryListResponse> {
+    const { items, total } = await this.diaryRepo.findByUserId(userId, query);
+    return buildPaginatedResponse(items, total, query.page, query.pageSize);
+  }
 
-    if (params.mood) {
-      queryBuilder = queryBuilder.eq('mood', params.mood);
-    }
-
-    if (params.scene) {
-      queryBuilder = queryBuilder.eq('scene', params.scene);
-    }
-
-    if (params.search) {
-      queryBuilder = queryBuilder.or(`title.ilike.%${params.search}%,content.ilike.%${params.search}%`);
-    }
-
-    if (params.visibility) {
-      queryBuilder = queryBuilder.eq('visibility', params.visibility);
-    }
-
-    const from = (params.page - 1) * params.pageSize;
-    const to = from + params.pageSize - 1;
+  /**
+   * Get timeline of diaries (all diaries without pagination)
+   * @param userId - The user ID
+   * @param query - Query parameters for filtering
+   * @returns Array of diaries in chronological order
+   */
+  async timeline(userId: string, query: DiaryListQuery): Promise<Diary[]> {
+    const startDate = query.startDate || new Date(0).toISOString();
+    const endDate = query.endDate || new Date().toISOString();
     
-    const { data, error, count } = await queryBuilder.range(from, to);
-
-    if (error) throw new Error(error.message);
-
-    return {
-      items: data || [],
-      total: count || 0,
-      page: params.page,
-      pageSize: params.pageSize,
-    };
+    return await this.diaryRepo.findByDateRange(userId, startDate, endDate);
   }
 
-  // 时间轴视图
-  async timeline(userId: string, query: unknown) {
-    const params = z.object({
-      startDate: z.string().optional(),
-      endDate: z.string().optional(),
-      mood: z.string().optional(),
-      scene: z.string().optional(),
-    }).parse(query);
-
-    let queryBuilder = supabase
-      .from('diaries')
-      .select('*')
-      .eq('user_id', userId)
-      .order('created_at', { ascending: false });
-
-    if (params.startDate) {
-      queryBuilder = queryBuilder.gte('created_at', params.startDate);
-    }
-
-    if (params.endDate) {
-      queryBuilder = queryBuilder.lte('created_at', params.endDate);
-    }
-
-    if (params.mood) {
-      queryBuilder = queryBuilder.eq('mood', params.mood);
-    }
-
-    if (params.scene) {
-      queryBuilder = queryBuilder.eq('scene', params.scene);
-    }
-
-    const { data, error } = await queryBuilder;
-
-    if (error) throw new Error(error.message);
-
-    return data || [];
-  }
-
-  // 日历视图
-  async calendar(userId: string, query: unknown) {
-    const params = z.object({
-      year: z.coerce.number(),
-      month: z.coerce.number(),
-    }).parse(query);
-
-    const startDate = new Date(params.year, params.month - 1, 1);
-    const endDate = new Date(params.year, params.month, 0);
-
-    const { data, error } = await supabase
-      .from('diaries')
-      .select('id, title, mood, created_at')
-      .eq('user_id', userId)
-      .gte('created_at', startDate.toISOString())
-      .lte('created_at', endDate.toISOString())
-      .order('created_at', { ascending: true });
-
-    if (error) throw new Error(error.message);
-
-    // 按日期分组
-    const calendar: Record<string, any[]> = {};
-    data?.forEach(diary => {
-      const date = new Date(diary.created_at).toISOString().split('T')[0];
+  /**
+   * Get calendar view of diaries grouped by date
+   * @param userId - The user ID
+   * @param year - Year
+   * @param month - Month (1-12)
+   * @returns Diaries grouped by date in YYYY-MM-DD format
+   */
+  async calendar(userId: string, year: number, month: number): Promise<DiaryCalendarResponse> {
+    const { startDate, endDate } = getMonthRange(year, month);
+    const diaries = await this.diaryRepo.findByDateRange(userId, startDate, endDate);
+    
+    // Group diaries by date
+    const calendar: DiaryCalendarResponse = {};
+    
+    for (const diary of diaries) {
+      const date = extractDate(diary.created_at);
+      
       if (!calendar[date]) {
         calendar[date] = [];
       }
-      calendar[date].push(diary);
-    });
-
+      
+      calendar[date].push({
+        id: diary.id,
+        title: diary.title,
+        mood: diary.mood,
+        created_at: diary.created_at,
+      });
+    }
+    
     return calendar;
   }
 
-  // 获取日记详情
-  async detail(userId: string, id: string) {
-    const { data, error } = await supabase
-      .from('diaries')
-      .select('*')
-      .eq('id', id)
-      .eq('user_id', userId)
-      .single();
-
-    if (error) throw new Error(error.message);
-
-    return data;
-  }
-
-  // 创建日记
-  async create(userId: string, input: unknown) {
-    const payload = diarySchema.parse(input);
+  /**
+   * Get diary details by ID
+   * @param userId - The user ID
+   * @param diaryId - The diary ID
+   * @returns The diary
+   * @throws NotFoundError if diary not found
+   * @throws ForbiddenError if user doesn't own the diary
+   */
+  async detail(userId: string, diaryId: string): Promise<Diary> {
+    const diary = await this.diaryRepo.findById(diaryId);
     
-    const { data, error } = await supabase
-      .from('diaries')
-      .insert({
-        user_id: userId,
-        ...payload,
-      })
-      .select()
-      .single();
-
-    if (error) throw new Error(error.message);
-
-    return data;
-  }
-
-  // 更新日记
-  async update(userId: string, id: string, input: unknown) {
-    const payload = diarySchema.partial().parse(input);
+    if (!diary) {
+      throw new NotFoundError('Diary');
+    }
     
-    const { data, error } = await supabase
-      .from('diaries')
-      .update({
-        ...payload,
-        updated_at: new Date().toISOString(),
-      })
-      .eq('id', id)
-      .eq('user_id', userId)
-      .select()
-      .single();
-
-    if (error) throw new Error(error.message);
-
-    return data;
+    // Check if user owns the diary or if it's public
+    if (diary.user_id !== userId && diary.visibility !== 'public') {
+      throw new ForbiddenError('You do not have permission to access this diary');
+    }
+    
+    return diary;
   }
 
-  // 删除日记
-  async remove(userId: string, id: string) {
-    const { error } = await supabase
-      .from('diaries')
-      .delete()
-      .eq('id', id)
-      .eq('user_id', userId);
-
-    if (error) throw new Error(error.message);
-
-    return { success: true };
+  /**
+   * Create a new diary
+   * @param userId - The user ID
+   * @param input - Diary input data
+   * @returns The created diary
+   */
+  async create(userId: string, input: DiaryInput): Promise<Diary> {
+    const diary = await this.diaryRepo.create({
+      user_id: userId,
+      title: input.title,
+      content: input.content,
+      mood: input.mood,
+      scene: input.scene,
+      tags: input.tags || [],
+      attachments: input.attachments || [],
+      weather: input.weather,
+      visibility: input.visibility || 'private',
+    });
+    
+    return diary;
   }
 
-  // 获取公开日记
-  async publicDiaries(query: unknown) {
-    const params = z.object({
-      page: z.coerce.number().default(1),
-      pageSize: z.coerce.number().default(20),
-    }).parse(query);
+  /**
+   * Update an existing diary (partial update)
+   * @param userId - The user ID
+   * @param diaryId - The diary ID
+   * @param input - Partial diary input data
+   * @returns The updated diary
+   * @throws NotFoundError if diary not found
+   * @throws ForbiddenError if user doesn't own the diary
+   */
+  async update(userId: string, diaryId: string, input: Partial<DiaryInput>): Promise<Diary> {
+    const diary = await this.diaryRepo.findById(diaryId);
+    
+    if (!diary) {
+      throw new NotFoundError('Diary');
+    }
+    
+    // Verify ownership
+    if (diary.user_id !== userId) {
+      throw new ForbiddenError('You do not have permission to update this diary');
+    }
+    
+    // Update only provided fields
+    const updatedDiary = await this.diaryRepo.update(diaryId, input);
+    
+    return updatedDiary;
+  }
 
-    const from = (params.page - 1) * params.pageSize;
-    const to = from + params.pageSize - 1;
+  /**
+   * Delete a diary
+   * @param userId - The user ID
+   * @param diaryId - The diary ID
+   * @throws NotFoundError if diary not found
+   * @throws ForbiddenError if user doesn't own the diary
+   */
+  async remove(userId: string, diaryId: string): Promise<void> {
+    const diary = await this.diaryRepo.findById(diaryId);
+    
+    if (!diary) {
+      throw new NotFoundError('Diary');
+    }
+    
+    // Verify ownership
+    if (diary.user_id !== userId) {
+      throw new ForbiddenError('You do not have permission to delete this diary');
+    }
+    
+    await this.diaryRepo.delete(diaryId);
+  }
 
-    const { data, error, count } = await supabase
-      .from('diaries')
-      .select('*', { count: 'exact' })
-      .eq('visibility', 'public')
-      .order('created_at', { ascending: false })
-      .range(from, to);
-
-    if (error) throw new Error(error.message);
-
-    return {
-      items: data || [],
-      total: count || 0,
-      page: params.page,
-      pageSize: params.pageSize,
-    };
+  /**
+   * Get public diaries with pagination
+   * @param query - Query parameters for filtering and pagination
+   * @returns Paginated public diary list response
+   */
+  async publicDiaries(query: DiaryListQuery): Promise<DiaryListResponse> {
+    const { items, total } = await this.diaryRepo.findPublicDiaries(query);
+    return buildPaginatedResponse(items, total, query.page, query.pageSize);
   }
 }
-
