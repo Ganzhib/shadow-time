@@ -16,19 +16,27 @@
  * @created 2025
  */
 
-import { useState } from 'react';
-import { View, StyleSheet, TextInput, Pressable, Image, ScrollView } from 'react-native';
+import { useState, useEffect } from 'react';
+import { View, StyleSheet, TextInput, Pressable, Image, ScrollView, Alert } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
 import { ThemedText } from '@/components/themed-text';
 import { Colors, Typography, VisualElements, NeutralColors } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { recordAPI, weatherAPI } from '@/services/api';
 
 type PhotoFilter = '暖调' | '冷调' | '复古' | '清新';
+
+type PhotoFile = {
+  uri: string;
+  name: string;
+  type: string;
+};
 
 export function PhotoRecordMode() {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? 'light'];
   
-  const [photos, setPhotos] = useState<string[]>([]);
+  const [photos, setPhotos] = useState<PhotoFile[]>([]);
   const [caption, setCaption] = useState('');
   const [selectedFilter, setSelectedFilter] = useState<PhotoFilter>('清新');
   const [location, setLocation] = useState('');
@@ -36,26 +44,126 @@ export function PhotoRecordMode() {
 
   const filters: PhotoFilter[] = ['暖调', '冷调', '复古', '清新'];
 
-  const handleTakePhoto = () => {
-    // TODO: 打开相机
-    console.log('打开相机');
+  useEffect(() => {
+    // 请求相机和相册权限
+    (async () => {
+      const { status: cameraStatus } = await ImagePicker.requestCameraPermissionsAsync();
+      const { status: mediaStatus } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      
+      if (cameraStatus !== 'granted' || mediaStatus !== 'granted') {
+        Alert.alert('需要权限', '请允许应用访问相机和相册以使用照片记录功能');
+      }
+    })();
+
+    // todo获取天气信息
+    (async () => {
+      try {
+        // const weatherData = await weatherAPI.getCurrent();
+        const weatherData = {
+          now: {
+            temp: 25,
+            text: '晴天',
+          },
+          location: {
+            name: '北京',
+          },
+        }
+        if (weatherData?.now) {
+          setWeather(`${weatherData.now.temp}°C ${weatherData.now.text}`);
+        }
+        if (weatherData?.location?.name) {
+          setLocation(weatherData.location.name);
+        }
+      } catch (error) {
+        console.error('获取天气失败:', error);
+      }
+    })();
+  }, []);
+
+  const handleTakePhoto = async () => {
+    try {
+      const result = await ImagePicker.launchCameraAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: true,
+        aspect: [4, 3],
+        quality: 0.8,
+      });
+
+      if (!result.canceled && result.assets[0]) {
+        const asset = result.assets[0];
+        const fileName = `photo_${Date.now()}.jpg`;
+        setPhotos(prev => [
+          ...prev,
+          {
+            uri: asset.uri,
+            name: fileName,
+            type: 'image/jpeg',
+          },
+        ]);
+      }
+    } catch (error) {
+      console.error('拍照失败:', error);
+      Alert.alert('错误', '无法打开相机');
+    }
   };
 
-  const handlePickPhoto = () => {
-    // TODO: 打开相册
-    console.log('打开相册');
+  const handlePickPhoto = async () => {
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsMultipleSelection: true,
+        allowsEditing: true,
+        aspect: [4, 3],
+        quality: 0.8,
+      });
+
+      if (!result.canceled && result.assets) {
+        const newPhotos = result.assets.map(asset => ({
+          uri: asset.uri,
+          name: `photo_${Date.now()}_${Math.random().toString(36).substr(2, 9)}.jpg`,
+          type: 'image/jpeg',
+        }));
+        setPhotos(prev => [...prev, ...newPhotos]);
+      }
+    } catch (error) {
+      console.error('选择照片失败:', error);
+      Alert.alert('错误', '无法打开相册');
+    }
   };
 
-  const handleSave = () => {
-    // TODO: 保存图文日记
-    console.log('保存图文日记:', {
-      photos,
-      caption,
-      filter: selectedFilter,
-      location,
-      weather,
-      timestamp: new Date().toISOString(),
-    });
+  const handleRemovePhoto = (index: number) => {
+    setPhotos(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const handleSave = async () => {
+    if (photos.length === 0) {
+      Alert.alert('提示', '请至少添加一张照片');
+      return;
+    }
+
+    try {
+      await recordAPI.createPhoto(photos, {
+        content: caption,
+        mood: 'normal', // 可以从情绪选择器获取
+        tags: selectedFilter !== '清新' ? [selectedFilter] : [],
+      });
+
+      Alert.alert('成功', '图文日记已保存', [
+        {
+          text: '确定',
+          onPress: () => {
+            // 重置状态
+            setPhotos([]);
+            setCaption('');
+            setLocation('');
+            setWeather('');
+          },
+        },
+      ]);
+    } catch (error) {
+      console.error('保存图文日记失败:', error);
+      Alert.alert('错误', '保存失败，请重试');
+    }
   };
 
   return (
@@ -91,18 +199,27 @@ export function PhotoRecordMode() {
             contentContainerStyle={styles.photosContainer}
           >
             {photos.map((photo, index) => (
-              <Image
-                key={index}
-                source={{ uri: photo }}
-                style={styles.photo}
-              />
+              <View key={index} style={styles.photoWrapper}>
+                <Image
+                  source={{ uri: photo.uri }}
+                  style={styles.photo}
+                />
+                <Pressable
+                  onPress={() => handleRemovePhoto(index)}
+                  style={styles.removeButton}
+                >
+                  <ThemedText style={styles.removeButtonText}>×</ThemedText>
+                </Pressable>
+              </View>
             ))}
-            <Pressable
-              onPress={handlePickPhoto}
-              style={styles.addPhotoButton}
-            >
-              <ThemedText style={styles.addPhotoIcon}>+</ThemedText>
-            </Pressable>
+            {photos.length < 9 && (
+              <Pressable
+                onPress={handlePickPhoto}
+                style={styles.addPhotoButton}
+              >
+                <ThemedText style={styles.addPhotoIcon}>+</ThemedText>
+              </Pressable>
+            )}
           </ScrollView>
         )}
       </View>
@@ -230,10 +347,30 @@ const styles = StyleSheet.create({
   photosContainer: {
     gap: 12,
   },
+  photoWrapper: {
+    position: 'relative',
+    marginRight: 12,
+  },
   photo: {
     width: 200,
     height: 200,
     borderRadius: VisualElements.borderRadius.card,
+  },
+  removeButton: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: 'rgba(0, 0, 0, 0.6)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  removeButtonText: {
+    color: 'white',
+    fontSize: 18,
+    fontWeight: 'bold',
   },
   addPhotoButton: {
     width: 200,

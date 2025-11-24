@@ -16,13 +16,15 @@
  * @created 2025
  */
 
-import { useState } from 'react';
-import { View, StyleSheet, Pressable, ScrollView, TextInput } from 'react-native';
+import { useState, useEffect, useRef } from 'react';
+import { View, StyleSheet, Pressable, ScrollView, TextInput, Alert } from 'react-native';
+import { Audio } from 'expo-av';
 import { ThemedText } from '@/components/themed-text';
 import { MoodChips } from '@/components/MoodChips';
 import { emotionPresets } from '@/constants/mockData';
 import { Colors, VisualElements, NeutralColors } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { recordAPI } from '@/services/api';
 
 type RecordingState = 'idle' | 'recording' | 'paused' | 'completed';
 type BackgroundSound = '雨声' | '咖啡馆' | '轻音乐' | '无';
@@ -36,42 +38,149 @@ export function VoiceRecordMode() {
   const [selectedMood, setSelectedMood] = useState<string>('normal');
   const [transcription, setTranscription] = useState('');
   const [backgroundSound, setBackgroundSound] = useState<BackgroundSound>('无');
+  const [recording, setRecording] = useState<Audio.Recording | null>(null);
+  const [audioUri, setAudioUri] = useState<string | null>(null);
+  const durationIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const backgroundSounds: BackgroundSound[] = ['雨声', '咖啡馆', '轻音乐', '无'];
 
-  const handleStartRecording = () => {
-    setRecordingState('recording');
-    // TODO: 开始录音
-    console.log('开始录音');
-  };
+  useEffect(() => {
+    // 请求录音权限
+    (async () => {
+      const { status } = await Audio.requestPermissionsAsync();
+      if (status !== 'granted') {
+        Alert.alert('需要录音权限', '请允许应用访问麦克风以使用语音记录功能');
+      }
+    })();
 
-  const handlePauseRecording = () => {
-    setRecordingState('paused');
-    // TODO: 暂停录音
-    console.log('暂停录音');
-  };
-
-  const handleResumeRecording = () => {
-    setRecordingState('recording');
-    // TODO: 继续录音
-    console.log('继续录音');
-  };
-
-  const handleStopRecording = () => {
-    setRecordingState('completed');
-    // TODO: 停止录音并转写
-    console.log('停止录音');
-  };
-
-  const handleSave = () => {
-    // TODO: 保存语音日记
-    console.log('保存语音日记:', {
-      duration,
-      mood: selectedMood,
-      transcription,
-      backgroundSound,
-      timestamp: new Date().toISOString(),
+    // 设置音频模式
+    Audio.setAudioModeAsync({
+      allowsRecordingIOS: true,
+      playsInSilentModeIOS: true,
     });
+
+    return () => {
+      if (durationIntervalRef.current) {
+        clearInterval(durationIntervalRef.current);
+      }
+      if (recording) {
+        recording.stopAndUnloadAsync();
+      }
+    };
+  }, []);
+
+  const startDurationTimer = () => {
+    durationIntervalRef.current = setInterval(() => {
+      setDuration(prev => prev + 1);
+    }, 1000);
+  };
+
+  const stopDurationTimer = () => {
+    if (durationIntervalRef.current) {
+      clearInterval(durationIntervalRef.current);
+      durationIntervalRef.current = null;
+    }
+  };
+
+  const handleStartRecording = async () => {
+    try {
+      const { recording: newRecording } = await Audio.Recording.createAsync(
+        Audio.RecordingOptionsPresets.HIGH_QUALITY
+      );
+      setRecording(newRecording);
+      setRecordingState('recording');
+      setDuration(0);
+      startDurationTimer();
+    } catch (error) {
+      console.error('开始录音失败:', error);
+      Alert.alert('错误', '无法开始录音，请检查麦克风权限');
+    }
+  };
+
+  const handlePauseRecording = async () => {
+    if (!recording) return;
+    
+    try {
+      await recording.pauseAsync();
+      setRecordingState('paused');
+      stopDurationTimer();
+    } catch (error) {
+      console.error('暂停录音失败:', error);
+    }
+  };
+
+  const handleResumeRecording = async () => {
+    if (!recording) return;
+    
+    try {
+      await recording.startAsync();
+      setRecordingState('recording');
+      startDurationTimer();
+    } catch (error) {
+      console.error('继续录音失败:', error);
+    }
+  };
+
+  const handleStopRecording = async () => {
+    if (!recording) return;
+    
+    try {
+      await recording.stopAndUnloadAsync();
+      const uri = recording.getURI();
+      setAudioUri(uri);
+      setRecordingState('completed');
+      stopDurationTimer();
+      setRecording(null);
+      
+      // TODO: 这里可以调用语音转写 API
+      // 暂时使用占位文本
+      setTranscription('语音转写功能开发中...');
+    } catch (error) {
+      console.error('停止录音失败:', error);
+      Alert.alert('错误', '停止录音时出错');
+    }
+  };
+
+  const handleSave = async () => {
+    if (!audioUri) {
+      Alert.alert('错误', '没有录音文件');
+      return;
+    }
+
+    try {
+      // 准备文件对象用于上传
+      const fileName = `voice_${Date.now()}.m4a`;
+
+      // 上传并保存
+      await recordAPI.createVoice(
+        {
+          uri: audioUri,
+          name: fileName,
+          type: 'audio/m4a',
+        },
+        {
+          mood: selectedMood,
+          duration,
+          tags: backgroundSound !== '无' ? [backgroundSound] : [],
+        }
+      );
+
+      Alert.alert('成功', '语音日记已保存', [
+        {
+          text: '确定',
+          onPress: () => {
+            // 重置状态
+            setRecordingState('idle');
+            setDuration(0);
+            setTranscription('');
+            setAudioUri(null);
+          },
+        },
+      ]);
+    } catch (error) {
+      console.error('保存语音日记失败:', error);
+      Alert.alert('错误', '保存失败，请重试');
+    }
   };
 
   const formatDuration = (seconds: number) => {

@@ -17,13 +17,17 @@
  */
 
 import { useState, useEffect } from 'react';
-import { View, StyleSheet, TextInput, Pressable, ScrollView } from 'react-native';
+import { View, StyleSheet, TextInput, Pressable, ScrollView, Alert } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ThemedText } from '@/components/themed-text';
 import { MoodChips } from '@/components/MoodChips';
 import { emotionPresets, scenePresets } from '@/constants/mockData';
 import { Colors, Typography, VisualElements, NeutralColors } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { recordAPI } from '@/services/api';
 import type { MoodType } from '@/constants/theme';
+
+const DRAFT_KEY = 'text_record_draft';
 
 export function TextRecordMode() {
   const colorScheme = useColorScheme();
@@ -34,17 +38,45 @@ export function TextRecordMode() {
   const [selectedScenes, setSelectedScenes] = useState<string[]>([]);
   const [isPrivate, setIsPrivate] = useState(false);
 
-  // 自动保存草稿
+  // 加载草稿
+  useEffect(() => {
+    (async () => {
+      try {
+        const draftJson = await AsyncStorage.getItem(DRAFT_KEY);
+        if (draftJson) {
+          const draft = JSON.parse(draftJson);
+          setContent(draft.content || '');
+          setSelectedMood(draft.mood || 'normal');
+          setSelectedScenes(draft.scenes || []);
+        }
+      } catch (error) {
+        console.error('加载草稿失败:', error);
+      }
+    })();
+  }, []);
+
+  // 自动保存草稿到本地存储
   useEffect(() => {
     const timer = setInterval(() => {
       if (content.trim()) {
-        // TODO: 保存草稿到本地存储
-        console.log('自动保存草稿:', content);
+        (async () => {
+          try {
+            const draft = {
+              content,
+              mood: selectedMood,
+              scenes: selectedScenes,
+              timestamp: Date.now(),
+            };
+            await AsyncStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+          } catch (error) {
+            console.error('保存草稿失败:', error);
+          }
+        })();
       }
     }, 10000); // 每10秒保存一次
 
     return () => clearInterval(timer);
-  }, [content]);
+  }, [content, selectedMood, selectedScenes]);
 
   const handleMoodSelect = (moodId: string) => {
     setSelectedMood(moodId);
@@ -65,15 +97,41 @@ export function TextRecordMode() {
     });
   };
 
-  const handleSave = () => {
-    // TODO: 保存日记
-    console.log('保存日记:', {
-      content,
-      mood: selectedMood,
-      scenes: selectedScenes,
-      isPrivate,
-      timestamp: new Date().toISOString(),
-    });
+  const handleSave = async () => {
+    if (!content.trim()) {
+      Alert.alert('提示', '请输入日记内容');
+      return;
+    }
+
+    try {
+      // 保存到后端
+      await recordAPI.createText({
+        content: content.trim(),
+        mood: selectedMood,
+        scene: selectedScenes.length > 0 ? selectedScenes[0] : undefined,
+        tags: selectedScenes,
+        isDraft: false,
+      });
+
+      // 清除草稿
+      await AsyncStorage.removeItem(DRAFT_KEY);
+
+      Alert.alert('成功', '日记已保存', [
+        {
+          text: '确定',
+          onPress: () => {
+            // 重置状态
+            setContent('');
+            setSelectedMood('normal');
+            setSelectedScenes([]);
+            setIsPrivate(false);
+          },
+        },
+      ]);
+    } catch (error) {
+      console.error('保存日记失败:', error);
+      Alert.alert('错误', '保存失败，请重试');
+    }
   };
 
   return (

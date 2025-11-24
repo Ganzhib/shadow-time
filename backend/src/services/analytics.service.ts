@@ -11,7 +11,7 @@
  * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
  * See the Mulan PSL v2 for more details.
  * 
- * @fileoverview [Brief description of this file]
+ * @fileoverview 分析服务 - 提供情绪趋势、关键词云、关联分析等功能
  * @author 甘智斌
  * @created 2025
  */
@@ -46,4 +46,6 @@ export class AnalyticsService {
     return { nodes: [], links: [], sourceCount: payload.entries.length };
   }
 }
+
+
 
