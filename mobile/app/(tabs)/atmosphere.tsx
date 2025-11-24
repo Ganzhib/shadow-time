@@ -18,6 +18,7 @@
 
 import { useState } from 'react';
 import { View, StyleSheet, ScrollView, Pressable } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { ThemedView } from '@/components/themed-view';
 import { ThemedText } from '@/components/themed-text';
 import { TemplateGallery } from '@/features/atmosphere/TemplateGallery';
@@ -25,13 +26,12 @@ import { StickerGallery } from '@/features/atmosphere/StickerGallery';
 import { PublicDiaries } from '@/features/atmosphere/PublicDiaries';
 import { Colors, VisualElements } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-
 type TabType = 'templates' | 'stickers' | 'public';
 
 export default function AtmosphereScreen() {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? 'light'];
-  
+
   const [activeTab, setActiveTab] = useState<TabType>('templates');
 
   const tabs: Array<{ key: TabType; label: string; icon: string }> = [
@@ -41,60 +41,65 @@ export default function AtmosphereScreen() {
   ];
 
   return (
-    <ThemedView style={styles.container}>
-      {/* 顶部标题 */}
-      <View style={styles.header}>
-        <ThemedText type="title" style={styles.headerTitle}>
-          氛围馆
-        </ThemedText>
-        <ThemedText type="caption" style={styles.headerSubtitle}>
-          发现灵感，丰富你的日记
-        </ThemedText>
-      </View>
+    <SafeAreaView style={styles.safeAreaView}>
+      <ThemedView style={styles.container}>
+        {/* 顶部标题 */}
+        <View style={styles.header}>
+          <ThemedText type="title" style={styles.headerTitle}>
+            氛围馆
+          </ThemedText>
+          <ThemedText type="caption" style={styles.headerSubtitle}>
+            发现灵感，丰富你的日记
+          </ThemedText>
+        </View>
 
-      {/* Tab 切换 */}
-      <View style={styles.tabs}>
-        {tabs.map(tab => {
-          const isActive = tab.key === activeTab;
-          return (
-            <Pressable
-              key={tab.key}
-              onPress={() => setActiveTab(tab.key)}
-              style={[
-                styles.tab,
-                isActive && {
-                  backgroundColor: colors.primary,
-                },
-              ]}
-            >
-              <ThemedText style={styles.tabIcon}>{tab.icon}</ThemedText>
-              <ThemedText
+        {/* Tab 切换 */}
+        <View style={styles.tabs}>
+          {tabs.map(tab => {
+            const isActive = tab.key === activeTab;
+            return (
+              <Pressable
+                key={tab.key}
+                onPress={() => setActiveTab(tab.key)}
                 style={[
-                  styles.tabLabel,
-                  isActive && styles.tabLabelActive,
+                  styles.tab,
+                  isActive && {
+                    backgroundColor: colors.primary,
+                  },
                 ]}
               >
-                {tab.label}
-              </ThemedText>
-            </Pressable>
-          );
-        })}
-      </View>
+                <ThemedText style={styles.tabIcon}>{tab.icon}</ThemedText>
+                <ThemedText
+                  style={[
+                    styles.tabLabel,
+                    isActive && styles.tabLabelActive,
+                  ]}
+                >
+                  {tab.label}
+                </ThemedText>
+              </Pressable>
+            );
+          })}
+        </View>
 
-      {/* 内容区域 */}
-      <ScrollView
-        style={styles.content}
-        showsVerticalScrollIndicator={false}
-      >
-        {activeTab === 'templates' && <TemplateGallery />}
-        {activeTab === 'stickers' && <StickerGallery />}
-        {activeTab === 'public' && <PublicDiaries />}
-      </ScrollView>
-    </ThemedView>
+        {/* 内容区域 */}
+        <ScrollView
+          style={styles.content}
+          showsVerticalScrollIndicator={false}
+        >
+          {activeTab === 'templates' && <TemplateGallery />}
+          {activeTab === 'stickers' && <StickerGallery />}
+          {activeTab === 'public' && <PublicDiaries />}
+        </ScrollView>
+      </ThemedView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  safeAreaView: {
+    flex: 1,
+  },
   container: {
     flex: 1,
   },

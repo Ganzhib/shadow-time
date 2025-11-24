@@ -16,7 +16,8 @@
  * @created 2025
  */
 
-import { View, StyleSheet, ScrollView, Pressable, Image } from 'react-native';
+import { View, StyleSheet, ScrollView, Pressable } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { ThemedView } from '@/components/themed-view';
 import { ThemedText } from '@/components/themed-text';
 import { Card } from '@/components/ui/card';
@@ -28,7 +29,6 @@ import { useColorScheme } from '@/hooks/use-color-scheme';
 
 export default function ProfileScreen() {
   const colorScheme = useColorScheme();
-  const colors = Colors[colorScheme ?? 'light'];
 
   const settingsItems = [
     { icon: '🔒', label: '隐私设置', action: () => console.log('隐私设置') },
@@ -38,83 +38,89 @@ export default function ProfileScreen() {
   ];
 
   return (
-    <ThemedView style={styles.container}>
-      <ScrollView
-        style={styles.scrollView}
-        showsVerticalScrollIndicator={false}
-      >
-        {/* 个人资料卡片 */}
-        <Card style={styles.profileCard}>
-          <View style={styles.profileHeader}>
-            <View style={styles.avatarContainer}>
-              <ThemedText style={styles.avatarPlaceholder}>👤</ThemedText>
-            </View>
-            <View style={styles.profileInfo}>
-              <ThemedText style={styles.nickname}>用户昵称</ThemedText>
-              <ThemedText type="caption" style={styles.signature}>
-                记录每一个值得回味的瞬间
-              </ThemedText>
-            </View>
-            <Pressable style={styles.editButton}>
-              <ThemedText style={styles.editIcon}>✏️</ThemedText>
-            </Pressable>
-          </View>
-        </Card>
-
-        {/* 数据统计 */}
-        <View style={styles.section}>
-          <ThemedText style={styles.sectionTitle}>数据统计</ThemedText>
-          
-          {/* 情绪分布 */}
-          <Card>
-            <ThemedText style={styles.cardTitle}>情绪分布</ThemedText>
-            <MoodStatistics />
-          </Card>
-
-          {/* 记录频率 */}
-          <Card>
-            <ThemedText style={styles.cardTitle}>记录频率</ThemedText>
-            <RecordFrequency />
-          </Card>
-
-          {/* 关键词云 */}
-          <Card>
-            <ThemedText style={styles.cardTitle}>关键词云</ThemedText>
-            <KeywordCloud />
-          </Card>
-        </View>
-
-        {/* 设置 */}
-        <View style={styles.section}>
-          <ThemedText style={styles.sectionTitle}>设置</ThemedText>
-          <Card style={styles.settingsCard}>
-            {settingsItems.map((item, index) => (
-              <Pressable
-                key={item.label}
-                onPress={item.action}
-                style={[
-                  styles.settingItem,
-                  index < settingsItems.length - 1 && styles.settingItemBorder,
-                ]}
-              >
-                <View style={styles.settingItemLeft}>
-                  <ThemedText style={styles.settingIcon}>{item.icon}</ThemedText>
-                  <ThemedText style={styles.settingLabel}>{item.label}</ThemedText>
-                </View>
-                <ThemedText style={styles.settingArrow}>›</ThemedText>
+    <SafeAreaView style={styles.safeAreaView}>
+      <ThemedView style={styles.container}>
+        <ScrollView
+          style={styles.scrollView}
+          showsVerticalScrollIndicator={false}
+        >
+          {/* 个人资料卡片 */}
+          <Card style={styles.profileCard}>
+            <View style={styles.profileHeader}>
+              <View style={styles.avatarContainer}>
+                <ThemedText style={styles.avatarPlaceholder}>👤</ThemedText>
+              </View>
+              <View style={styles.profileInfo}>
+                <ThemedText style={styles.nickname}>用户昵称</ThemedText>
+                <ThemedText type="caption" style={styles.signature}>
+                  记录每一个值得回味的瞬间
+                </ThemedText>
+              </View>
+              <Pressable style={styles.editButton}>
+                <ThemedText style={styles.editIcon}>✏️</ThemedText>
               </Pressable>
-            ))}
+            </View>
           </Card>
-        </View>
 
-        {/* 底部间距 */}
-        <View style={styles.bottomSpacer} />
-      </ScrollView>
-    </ThemedView>
+          {/* 数据统计 */}
+          <View style={styles.section}>
+            <ThemedText style={styles.sectionTitle}>数据统计</ThemedText>
+
+            {/* 情绪分布 */}
+            <Card>
+              <ThemedText style={styles.cardTitle}>情绪分布</ThemedText>
+              <MoodStatistics />
+            </Card>
+
+            {/* 记录频率 */}
+            <Card>
+              <ThemedText style={styles.cardTitle}>记录频率</ThemedText>
+              <RecordFrequency />
+            </Card>
+
+            {/* 关键词云 */}
+            <Card>
+              <ThemedText style={styles.cardTitle}>关键词云</ThemedText>
+              <KeywordCloud />
+            </Card>
+          </View>
+
+          {/* 设置 */}
+          <View style={styles.section}>
+            <ThemedText style={styles.sectionTitle}>设置</ThemedText>
+            <Card style={styles.settingsCard}>
+              {settingsItems.map((item, index) => (
+                <Pressable
+                  key={item.label}
+                  onPress={item.action}
+                  style={[
+                    styles.settingItem,
+                    index < settingsItems.length - 1 && styles.settingItemBorder,
+                  ]}
+                >
+                  <View style={styles.settingItemLeft}>
+                    <ThemedText style={styles.settingIcon}>{item.icon}</ThemedText>
+                    <ThemedText style={styles.settingLabel}>{item.label}</ThemedText>
+                  </View>
+                  <ThemedText style={styles.settingArrow}>›</ThemedText>
+                </Pressable>
+              ))}
+            </Card>
+          </View>
+
+          {/* 底部间距 */}
+          <View style={styles.bottomSpacer} />
+        </ScrollView>
+      </ThemedView>
+    </SafeAreaView>
+
   );
 }
 
 const styles = StyleSheet.create({
+  safeAreaView: {
+    flex: 1,
+  },
   container: {
     flex: 1,
   },

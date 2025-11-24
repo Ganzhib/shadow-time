@@ -18,6 +18,7 @@
 
 import { useState } from 'react';
 import { View, StyleSheet, ScrollView, Pressable } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { ThemedView } from '@/components/themed-view';
 import { ThemedText } from '@/components/themed-text';
 import { DiaryTimeline } from '@/features/diary/DiaryTimeline';
@@ -31,94 +32,99 @@ type ViewMode = 'timeline' | 'calendar';
 export default function MyDiaryScreen() {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? 'light'];
-  
+
   const [viewMode, setViewMode] = useState<ViewMode>('timeline');
   const [selectedMood, setSelectedMood] = useState<string | null>(null);
   const [selectedScene, setSelectedScene] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
 
   return (
-    <ThemedView style={styles.container}>
-      {/* 顶部筛选和视图切换 */}
-      <View style={styles.header}>
-        <ThemedText type="title" style={styles.headerTitle}>
-          我的日记
-        </ThemedText>
-        
-        <View style={styles.viewModeSwitch}>
-          <Pressable
-            onPress={() => setViewMode('timeline')}
-            style={[
-              styles.viewModeButton,
-              viewMode === 'timeline' && {
-                backgroundColor: colors.primary,
-              },
-            ]}
-          >
-            <ThemedText
+    <SafeAreaView style={styles.safeArea}>
+      <ThemedView style={styles.container}>
+        {/* 顶部筛选和视图切换 */}
+        <View style={styles.header}>
+          <ThemedText type="title" style={styles.headerTitle}>
+            我的日记
+          </ThemedText>
+
+          <View style={styles.viewModeSwitch}>
+            <Pressable
+              onPress={() => setViewMode('timeline')}
               style={[
-                styles.viewModeText,
-                viewMode === 'timeline' && styles.viewModeTextActive,
+                styles.viewModeButton,
+                viewMode === 'timeline' && {
+                  backgroundColor: colors.primary,
+                },
               ]}
             >
-              时间轴
-            </ThemedText>
-          </Pressable>
-          
-          <Pressable
-            onPress={() => setViewMode('calendar')}
-            style={[
-              styles.viewModeButton,
-              viewMode === 'calendar' && {
-                backgroundColor: colors.primary,
-              },
-            ]}
-          >
-            <ThemedText
+              <ThemedText
+                style={[
+                  styles.viewModeText,
+                  viewMode === 'timeline' && styles.viewModeTextActive,
+                ]}
+              >
+                时间轴
+              </ThemedText>
+            </Pressable>
+
+            <Pressable
+              onPress={() => setViewMode('calendar')}
               style={[
-                styles.viewModeText,
-                viewMode === 'calendar' && styles.viewModeTextActive,
+                styles.viewModeButton,
+                viewMode === 'calendar' && {
+                  backgroundColor: colors.primary,
+                },
               ]}
             >
-              日历
-            </ThemedText>
-          </Pressable>
+              <ThemedText
+                style={[
+                  styles.viewModeText,
+                  viewMode === 'calendar' && styles.viewModeTextActive,
+                ]}
+              >
+                日历
+              </ThemedText>
+            </Pressable>
+          </View>
         </View>
-      </View>
 
-      {/* 筛选器 */}
-      <DiaryFilters
-        selectedMood={selectedMood}
-        selectedScene={selectedScene}
-        searchQuery={searchQuery}
-        onMoodChange={setSelectedMood}
-        onSceneChange={setSelectedScene}
-        onSearchChange={setSearchQuery}
-      />
+        {/* 筛选器 */}
+        <DiaryFilters
+          selectedMood={selectedMood}
+          selectedScene={selectedScene}
+          searchQuery={searchQuery}
+          onMoodChange={setSelectedMood}
+          onSceneChange={setSelectedScene}
+          onSearchChange={setSearchQuery}
+        />
 
-      {/* 日记展示区域 */}
-      <ScrollView
-        style={styles.content}
-        showsVerticalScrollIndicator={false}
-      >
-        {viewMode === 'timeline' ? (
-          <DiaryTimeline
-            moodFilter={selectedMood}
-            sceneFilter={selectedScene}
-            searchQuery={searchQuery}
-          />
-        ) : (
-          <DiaryCalendar
-            moodFilter={selectedMood}
-            sceneFilter={selectedScene}
-          />
-        )}
-      </ScrollView>
-    </ThemedView>
+        {/* 日记展示区域 */}
+        <ScrollView
+          style={styles.content}
+          showsVerticalScrollIndicator={false}
+        >
+          {viewMode === 'timeline' ? (
+            <DiaryTimeline
+              moodFilter={selectedMood}
+              sceneFilter={selectedScene}
+              searchQuery={searchQuery}
+            />
+          ) : (
+            <DiaryCalendar
+              moodFilter={selectedMood}
+              sceneFilter={selectedScene}
+            />
+          )}
+        </ScrollView>
+      </ThemedView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+  },
   container: {
     flex: 1,
   },

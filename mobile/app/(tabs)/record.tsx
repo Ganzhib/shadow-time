@@ -23,34 +23,38 @@ import { RecordModeSwitch } from '@/features/record/RecordModeSwitch';
 import { TextRecordMode } from '@/features/record/TextRecordMode';
 import { PhotoRecordMode } from '@/features/record/PhotoRecordMode';
 import { VoiceRecordMode } from '@/features/record/VoiceRecordMode';
-
+import { SafeAreaView } from 'react-native-safe-area-context';
 export type RecordMode = 'text' | 'photo' | 'voice';
 
 export default function RecordScreen() {
   const [mode, setMode] = useState<RecordMode>('text');
-
   return (
-    <ThemedView style={styles.container}>
-      <ScrollView 
-        style={styles.scrollView}
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
-        {/* 记录模式切换 */}
-        <RecordModeSwitch mode={mode} onModeChange={setMode} />
+    <SafeAreaView style={styles.safeAreaView}>
+      <ThemedView style={styles.container}>
+        <ScrollView
+          style={styles.scrollView}
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+        >
+          {/* 记录模式切换 */}
+          <RecordModeSwitch mode={mode} onModeChange={setMode} />
 
-        {/* 根据模式显示不同的记录界面 */}
-        <View style={styles.recordArea}>
-          {mode === 'text' && <TextRecordMode />}
-          {mode === 'photo' && <PhotoRecordMode />}
-          {mode === 'voice' && <VoiceRecordMode />}
-        </View>
-      </ScrollView>
-    </ThemedView>
+          {/* 根据模式显示不同的记录界面 */}
+          <View style={styles.recordArea}>
+            {mode === 'text' && <TextRecordMode />}
+            {mode === 'photo' && <PhotoRecordMode />}
+            {mode === 'voice' && <VoiceRecordMode />}
+          </View>
+        </ScrollView>
+      </ThemedView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  safeAreaView: {
+    flex: 1,
+  },
   container: {
     flex: 1,
   },
