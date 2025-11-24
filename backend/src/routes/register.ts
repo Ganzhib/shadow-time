@@ -24,6 +24,7 @@ import recordRouter from './record.route.js';
 import themeRouter from './theme.route.js';
 import analyticsRouter from './analytics.route.js';
 import weatherRouter from './weather.route.js';
+import atmosphereRouter from './atmosphere.route.js';
 
 export function registerRoutes(app: Express) {
   app.use('/api/auth', authRouter);
@@ -32,9 +33,34 @@ export function registerRoutes(app: Express) {
   app.use('/api/themes', themeRouter);
   app.use('/api/analytics', analyticsRouter);
   app.use('/api/weather', weatherRouter);
+  app.use('/api/atmosphere', atmosphereRouter);
 
-  app.get('/health', (_req, res) => {
-    res.json({ status: 'ok', timestamp: Date.now() });
+  /**
+   * @swagger
+   * /health:
+   *   get:
+   *     summary: Health check
+   *     description: Check if the API server is running
+
+   *     responses:
+   *       200:
+   *         description: Server is healthy
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 status:
+   *                   type: string
+   *                   example: ok
+   *                 timestamp:
+   *                   type: string
+   *                   format: date-time
+   */
+  app.get('/health', (req, res) => {
+    res.json({
+      status: 'ok',
+      timestamp: new Date().toISOString()
+    });
   });
 }
-

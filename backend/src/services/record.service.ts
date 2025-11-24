@@ -11,215 +11,185 @@
  * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
  * See the Mulan PSL v2 for more details.
  * 
- * @fileoverview 记录服务 - 处理文字、语音、图片记录
+ * @fileoverview Record service for business logic
  * @author 甘智斌
  * @created 2025
  */
 
-import { z } from 'zod';
-import { createClient } from '@supabase/supabase-js';
+import { RecordRepository } from '../repositories/record.repository.js';
+import { DiaryService } from './diary.service.js';
+import { OSSService } from './oss.service.js';
+import { generateTitle } from '../utils/text.js';
+import type {
+  RecordEntry,
+  TextRecordInput,
+  VoiceRecordInput,
+  PhotoRecordInput,
+  DraftInput,
+} from '../models/record.model.js';
 
-const supabase = createClient(
-  process.env.SUPABASE_URL!,
-  process.env.SUPABASE_KEY!
-);
-
-const textRecordSchema = z.object({
-  content: z.string().min(1),
-  mood: z.string(),
-  scene: z.string().optional(),
-  tags: z.array(z.string()).default([]),
-  isDraft: z.boolean().default(false),
-});
-
-const draftSchema = z.object({
-  content: z.string(),
-  mood: z.string().optional(),
-  attachments: z.array(z.string()).default([]),
-});
-
+/**
+ * Service for record-related business logic
+ */
 export class RecordService {
-  // 文字记录
-  async createTextRecord(userId: string, input: unknown) {
-    const payload = textRecordSchema.parse(input);
-    
-    const { data, error } = await supabase
-      .from('records')
-      .insert({
-        user_id: userId,
-        type: 'text',
-        content: payload.content,
-        mood: payload.mood,
-        scene: payload.scene,
-        tags: payload.tags,
-        is_draft: payload.isDraft,
-      })
-      .select()
-      .single();
+  constructor(
+    private readonly recordRepo: RecordRepository,
+    private readonly diaryService: DiaryService,
+    private readonly ossService: OSSService
+  ) {}
 
-    if (error) throw new Error(error.message);
-    
-    return data;
-  }
-
-  // 语音记录（上传音频文件）
-  async createVoiceRecord(userId: string, file: Express.Multer.File, metadata: unknown) {
-    const payload = z.object({
-      mood: z.string(),
-      scene: z.string().optional(),
-      tags: z.array(z.string()).default([]),
-      duration: z.number().optional(),
-    }).parse(metadata);
-
-    // 上传音频到 Supabase Storage
-    const fileName = `${userId}/${Date.now()}_${file.originalname}`;
-    const { data: uploadData, error: uploadError } = await supabase.storage
-      .from('voice-records')
-      .upload(fileName, file.buffer, {
-        contentType: file.mimetype,
-      });
-
-    if (uploadError) throw new Error(uploadError.message);
-
-    // 获取公开 URL
-    const { data: { publicUrl } } = supabase.storage
-      .from('voice-records')
-      .getPublicUrl(fileName);
-
-    // 保存记录到数据库
-    const { data, error } = await supabase
-      .from('records')
-      .insert({
-        user_id: userId,
-        type: 'voice',
-        content: '',
-        mood: payload.mood,
-        scene: payload.scene,
-        tags: payload.tags,
-        attachments: [publicUrl],
-        metadata: { duration: payload.duration },
-      })
-      .select()
-      .single();
-
-    if (error) throw new Error(error.message);
-    
-    return data;
-  }
-
-  // 图片记录（上传图片文件）
-  async createPhotoRecord(userId: string, files: Express.Multer.File[], metadata: unknown) {
-    const payload = z.object({
-      content: z.string().optional(),
-      mood: z.string(),
-      scene: z.string().optional(),
-      tags: z.array(z.string()).default([]),
-    }).parse(metadata);
-
-    // 上传所有图片
-    const uploadPromises = files.map(async (file) => {
-      const fileName = `${userId}/${Date.now()}_${file.originalname}`;
-      const { error: uploadError } = await supabase.storage
-        .from('photo-records')
-        .upload(fileName, file.buffer, {
-          contentType: file.mimetype,
-        });
-
-      if (uploadError) throw new Error(uploadError.message);
-
-      const { data: { publicUrl } } = supabase.storage
-        .from('photo-records')
-        .getPublicUrl(fileName);
-
-      return publicUrl;
+  /**
+   * Create a text record and optionally auto-create a diary
+   * @param userId - The user ID
+   * @param input - Text record input data
+   * @returns The created record
+   */
+  async createTextRecord(userId: string, input: TextRecordInput): Promise<RecordEntry> {
+    // Create text record
+    const record = await this.recordRepo.create({
+      user_id: userId,
+      type: 'text',
+      content: input.content,
+      mood: input.mood,
+      scene: input.scene,
+      tags: input.tags || [],
+      attachments: [],
+      is_draft: input.is_draft || false,
     });
 
-    const photoUrls = await Promise.all(uploadPromises);
-
-    // 保存记录到数据库
-    const { data, error } = await supabase
-      .from('records')
-      .insert({
-        user_id: userId,
-        type: 'photo',
-        content: payload.content || '',
-        mood: payload.mood,
-        scene: payload.scene,
-        tags: payload.tags,
-        attachments: photoUrls,
-      })
-      .select()
-      .single();
-
-    if (error) throw new Error(error.message);
-    
-    return data;
-  }
-
-  // 通用文件上传
-  async uploadFile(userId: string, file: Express.Multer.File, bucket: string = 'uploads') {
-    const fileName = `${userId}/${Date.now()}_${file.originalname}`;
-    
-    const { error: uploadError } = await supabase.storage
-      .from(bucket)
-      .upload(fileName, file.buffer, {
-        contentType: file.mimetype,
+    // Auto-create diary if not a draft
+    if (!input.is_draft) {
+      await this.diaryService.create(userId, {
+        title: generateTitle(input.content),
+        content: input.content,
+        mood: input.mood,
+        scene: input.scene,
+        tags: input.tags || [],
       });
-
-    if (uploadError) throw new Error(uploadError.message);
-
-    const { data: { publicUrl } } = supabase.storage
-      .from(bucket)
-      .getPublicUrl(fileName);
-
-    return { url: publicUrl, fileName };
-  }
-
-  // 获取草稿
-  async getDraft(userId: string) {
-    const { data, error } = await supabase
-      .from('records')
-      .select('*')
-      .eq('user_id', userId)
-      .eq('is_draft', true)
-      .order('created_at', { ascending: false })
-      .limit(1)
-      .single();
-
-    if (error && error.code !== 'PGRST116') {
-      throw new Error(error.message);
     }
-    
-    return data || null;
+
+    return record;
   }
 
-  // 保存草稿
-  async saveDraft(userId: string, input: unknown) {
-    const payload = draftSchema.parse(input);
-    
-    // 先删除旧草稿
-    await supabase
-      .from('records')
-      .delete()
-      .eq('user_id', userId)
-      .eq('is_draft', true);
+  /**
+   * Create a voice record with audio file upload
+   * @param userId - The user ID
+   * @param file - Audio file
+   * @param metadata - Voice record metadata
+   * @returns The created record
+   */
+  async createVoiceRecord(
+    userId: string,
+    file: Express.Multer.File,
+    metadata: VoiceRecordInput
+  ): Promise<RecordEntry> {
+    // Upload audio to OSS
+    const audioUrl = await this.ossService.uploadFile(file, userId, 'voice-records');
 
-    // 保存新草稿
-    const { data, error } = await supabase
-      .from('records')
-      .insert({
-        user_id: userId,
-        type: 'text',
-        content: payload.content,
-        mood: payload.mood,
-        attachments: payload.attachments,
-        is_draft: true,
-      })
-      .select()
-      .single();
+    // Create voice record
+    const record = await this.recordRepo.create({
+      user_id: userId,
+      type: 'voice',
+      content: '',
+      mood: metadata.mood,
+      scene: metadata.scene,
+      tags: metadata.tags || [],
+      attachments: [audioUrl],
+      metadata: metadata.duration ? { duration: metadata.duration } : undefined,
+      is_draft: metadata.is_draft || false,
+    });
 
-    if (error) throw new Error(error.message);
-    
-    return data;
+    // Auto-create diary if not a draft
+    if (!metadata.is_draft) {
+      await this.diaryService.create(userId, {
+        title: generateTitle('Voice Record'),
+        content: 'Voice record',
+        mood: metadata.mood,
+        scene: metadata.scene,
+        tags: metadata.tags || [],
+        attachments: [audioUrl],
+      });
+    }
+
+    return record;
+  }
+
+  /**
+   * Create a photo record with multiple photo uploads
+   * @param userId - The user ID
+   * @param files - Array of photo files
+   * @param metadata - Photo record metadata
+   * @returns The created record
+   */
+  async createPhotoRecord(
+    userId: string,
+    files: Express.Multer.File[],
+    metadata: PhotoRecordInput
+  ): Promise<RecordEntry> {
+    // Upload all photos to OSS
+    const photoUrls = await Promise.all(
+      files.map(file => this.ossService.uploadFile(file, userId, 'photo-records'))
+    );
+
+    // Create photo record
+    const record = await this.recordRepo.create({
+      user_id: userId,
+      type: 'photo',
+      content: metadata.content || '',
+      mood: metadata.mood,
+      scene: metadata.scene,
+      tags: metadata.tags || [],
+      attachments: photoUrls,
+      is_draft: metadata.is_draft || false,
+    });
+
+    // Auto-create diary if not a draft
+    if (!metadata.is_draft) {
+      await this.diaryService.create(userId, {
+        title: generateTitle(metadata.content || 'Photo Record'),
+        content: metadata.content || 'Photo record',
+        mood: metadata.mood,
+        scene: metadata.scene,
+        tags: metadata.tags || [],
+        attachments: photoUrls,
+      });
+    }
+
+    return record;
+  }
+
+  /**
+   * Get draft for a user
+   * @param userId - The user ID
+   * @returns The draft record if found, null otherwise
+   */
+  async getDraft(userId: string): Promise<RecordEntry | null> {
+    return await this.recordRepo.findDraftByUserId(userId);
+  }
+
+  /**
+   * Save a draft (delete old drafts and create new one)
+   * @param userId - The user ID
+   * @param input - Draft input data
+   * @returns The created draft record
+   */
+  async saveDraft(userId: string, input: DraftInput): Promise<RecordEntry> {
+    // Delete existing drafts for this user
+    await this.recordRepo.deleteDraftsByUserId(userId);
+
+    // Create new draft
+    const draft = await this.recordRepo.create({
+      user_id: userId,
+      type: input.type,
+      content: input.content || '',
+      mood: input.mood,
+      scene: input.scene,
+      tags: input.tags || [],
+      attachments: input.attachments || [],
+      metadata: input.metadata,
+      is_draft: true,
+    });
+
+    return draft;
   }
 }

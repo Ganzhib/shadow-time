@@ -11,95 +11,111 @@
  * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
  * See the Mulan PSL v2 for more details.
  * 
- * @fileoverview 记录控制器
+ * @fileoverview Record controller for handling HTTP requests
  * @author 甘智斌
  * @created 2025
  */
 
-import type { NextFunction, Request, Response } from 'express';
+import type { Request } from 'express';
+import { BaseController } from './base.controller.js';
 import { RecordService } from '../services/record.service.js';
+import { OSSService } from '../services/oss.service.js';
+import {
+  TextRecordInputSchema,
+  VoiceRecordInputSchema,
+  PhotoRecordInputSchema,
+  DraftInputSchema,
+} from '../validators/record.validator.js';
+import { ValidationError } from '../utils/errors.js';
 
-export class RecordController {
-  private readonly service = new RecordService();
-
-  async createTextRecord(req: Request, res: Response, next: NextFunction) {
-    try {
-      const userId = req.headers['x-user-id'] as string;
-      const record = await this.service.createTextRecord(userId, req.body);
-      res.status(201).json(record);
-    } catch (error) {
-      next(error);
-    }
+/**
+ * Controller for record-related endpoints
+ */
+export class RecordController extends BaseController {
+  constructor(
+    private readonly recordService: RecordService,
+    private readonly ossService: OSSService
+  ) {
+    super();
   }
 
-  async createVoiceRecord(req: Request, res: Response, next: NextFunction) {
-    try {
-      const userId = req.headers['x-user-id'] as string;
-      const file = req.file;
-      
-      if (!file) {
-        return res.status(400).json({ error: 'No file uploaded' });
-      }
+  /**
+   * POST /record/text - Create a text record
+   */
+  createTextRecord = this.handleRequest(async (req: Request) => {
+    const userId = this.getUserId(req);
+    const input = TextRecordInputSchema.parse(req.body);
+    return await this.recordService.createTextRecord(userId, input);
+  });
 
-      const metadata = JSON.parse(req.body.metadata || '{}');
-      const record = await this.service.createVoiceRecord(userId, file, metadata);
-      res.status(201).json(record);
-    } catch (error) {
-      next(error);
+  /**
+   * POST /record/voice - Create a voice record with audio file
+   */
+  createVoiceRecord = this.handleRequest(async (req: Request) => {
+    const userId = this.getUserId(req);
+    
+    // Check if file is uploaded
+    if (!req.file) {
+      throw new ValidationError('Audio file is required');
     }
-  }
 
-  async createPhotoRecord(req: Request, res: Response, next: NextFunction) {
-    try {
-      const userId = req.headers['x-user-id'] as string;
-      const files = req.files as Express.Multer.File[];
-      
-      if (!files || files.length === 0) {
-        return res.status(400).json({ error: 'No files uploaded' });
-      }
+    // Parse metadata from request body
+    const metadata = VoiceRecordInputSchema.parse(req.body);
+    
+    return await this.recordService.createVoiceRecord(userId, req.file, metadata);
+  });
 
-      const metadata = JSON.parse(req.body.metadata || '{}');
-      const record = await this.service.createPhotoRecord(userId, files, metadata);
-      res.status(201).json(record);
-    } catch (error) {
-      next(error);
+  /**
+   * POST /record/photo - Create a photo record with multiple photos
+   */
+  createPhotoRecord = this.handleRequest(async (req: Request) => {
+    const userId = this.getUserId(req);
+    
+    // Check if files are uploaded
+    if (!req.files || !Array.isArray(req.files) || req.files.length === 0) {
+      throw new ValidationError('At least one photo file is required');
     }
-  }
 
-  async uploadFile(req: Request, res: Response, next: NextFunction) {
-    try {
-      const userId = req.headers['x-user-id'] as string;
-      const file = req.file;
-      
-      if (!file) {
-        return res.status(400).json({ error: 'No file uploaded' });
-      }
+    // Parse metadata from request body
+    const metadata = PhotoRecordInputSchema.parse(req.body);
+    
+    return await this.recordService.createPhotoRecord(userId, req.files, metadata);
+  });
 
-      const bucket = req.body.bucket || 'uploads';
-      const result = await this.service.uploadFile(userId, file, bucket);
-      res.json(result);
-    } catch (error) {
-      next(error);
+  /**
+   * POST /record/upload - Upload a file to OSS
+   */
+  uploadFile = this.handleRequest(async (req: Request) => {
+    const userId = this.getUserId(req);
+    
+    // Check if file is uploaded
+    if (!req.file) {
+      throw new ValidationError('File is required');
     }
-  }
 
-  async getDraft(req: Request, res: Response, next: NextFunction) {
-    try {
-      const userId = req.headers['x-user-id'] as string;
-      const draft = await this.service.getDraft(userId);
-      res.json(draft);
-    } catch (error) {
-      next(error);
-    }
-  }
+    // Get optional folder from query params
+    const folder = (req.query.folder as string) || 'uploads';
+    
+    // Upload file to OSS
+    const url = await this.ossService.uploadFile(req.file, userId, folder);
+    
+    return { url };
+  });
 
-  async saveDraft(req: Request, res: Response, next: NextFunction) {
-    try {
-      const userId = req.headers['x-user-id'] as string;
-      const draft = await this.service.saveDraft(userId, req.body);
-      res.json(draft);
-    } catch (error) {
-      next(error);
-    }
-  }
+  /**
+   * GET /record/draft - Get user's draft
+   */
+  getDraft = this.handleRequest(async (req: Request) => {
+    const userId = this.getUserId(req);
+    return await this.recordService.getDraft(userId);
+  });
+
+  /**
+   * POST /record/draft - Save a draft
+   */
+  saveDraft = this.handleRequest(async (req: Request) => {
+    const userId = this.getUserId(req);
+    const input = DraftInputSchema.parse(req.body);
+    return await this.recordService.saveDraft(userId, input);
+  });
 }
