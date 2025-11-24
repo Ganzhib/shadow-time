@@ -25,8 +25,29 @@ export class DiaryController {
 
   async list(req: Request, res: Response, next: NextFunction) {
     try {
-      const diaries = await this.service.list(req.query);
-      res.json({ items: diaries });
+      const userId = req.headers['x-user-id'] as string;
+      const diaries = await this.service.list(userId, req.query);
+      res.json(diaries);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async timeline(req: Request, res: Response, next: NextFunction) {
+    try {
+      const userId = req.headers['x-user-id'] as string;
+      const diaries = await this.service.timeline(userId, req.query);
+      res.json(diaries);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async calendar(req: Request, res: Response, next: NextFunction) {
+    try {
+      const userId = req.headers['x-user-id'] as string;
+      const calendar = await this.service.calendar(userId, req.query);
+      res.json(calendar);
     } catch (error) {
       next(error);
     }
@@ -34,7 +55,8 @@ export class DiaryController {
 
   async detail(req: Request, res: Response, next: NextFunction) {
     try {
-      const diary = await this.service.detail(req.params.id);
+      const userId = req.headers['x-user-id'] as string;
+      const diary = await this.service.detail(userId, req.params.id);
       res.json(diary);
     } catch (error) {
       next(error);
@@ -43,7 +65,8 @@ export class DiaryController {
 
   async create(req: Request, res: Response, next: NextFunction) {
     try {
-      const diary = await this.service.create(req.body);
+      const userId = req.headers['x-user-id'] as string;
+      const diary = await this.service.create(userId, req.body);
       res.status(201).json(diary);
     } catch (error) {
       next(error);
@@ -52,7 +75,8 @@ export class DiaryController {
 
   async update(req: Request, res: Response, next: NextFunction) {
     try {
-      const diary = await this.service.update(req.params.id, req.body);
+      const userId = req.headers['x-user-id'] as string;
+      const diary = await this.service.update(userId, req.params.id, req.body);
       res.json(diary);
     } catch (error) {
       next(error);
@@ -61,8 +85,18 @@ export class DiaryController {
 
   async remove(req: Request, res: Response, next: NextFunction) {
     try {
-      await this.service.remove(req.params.id);
+      const userId = req.headers['x-user-id'] as string;
+      await this.service.remove(userId, req.params.id);
       res.status(204).end();
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async publicDiaries(req: Request, res: Response, next: NextFunction) {
+    try {
+      const diaries = await this.service.publicDiaries(req.query);
+      res.json(diaries);
     } catch (error) {
       next(error);
     }

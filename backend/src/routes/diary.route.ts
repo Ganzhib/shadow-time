@@ -23,7 +23,13 @@ import { DiaryController } from '../controllers/diary.controller.js';
 const router = Router();
 const controller = new DiaryController();
 
+// 列表和视图
 router.get('/', (req, res, next) => controller.list(req, res, next));
+router.get('/timeline', (req, res, next) => controller.timeline(req, res, next));
+router.get('/calendar', (req, res, next) => controller.calendar(req, res, next));
+router.get('/public', (req, res, next) => controller.publicDiaries(req, res, next));
+
+// CRUD
 router.post('/', (req, res, next) => controller.create(req, res, next));
 router.get('/:id', (req, res, next) => controller.detail(req, res, next));
 router.put('/:id', (req, res, next) => controller.update(req, res, next));
