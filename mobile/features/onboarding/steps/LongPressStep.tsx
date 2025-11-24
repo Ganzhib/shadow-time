@@ -106,9 +106,11 @@ export const LongPressStep: React.FC<StepComponentProps> = ({
             { transform: [{ scale }] },
           ]}>
           <View style={styles.buttonContent}>
-            <ThemedText style={styles.buttonEmoji}>
-              {completed ? '✨' : '🎯'}
-            </ThemedText>
+            <View style={styles.buttonEmojiContainer}>
+              <ThemedText style={styles.buttonEmoji}>
+                {completed ? '✨' : '🎯'}
+              </ThemedText>
+            </View>
             <ThemedText style={styles.buttonText}>
               {completed ? '完成！' : isPressed ? '继续按住...' : '长按这里'}
             </ThemedText>
@@ -165,13 +167,20 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
+  buttonEmojiContainer: {
+    height: 60,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 4,
+  },
   buttonContent: {
     alignItems: 'center',
     gap: 12,
-    zIndex: 1,
   },
   buttonEmoji: {
     fontSize: 48,
+    lineHeight: 60,
+    textAlign: 'center',
   },
   buttonText: {
     fontSize: 20,
