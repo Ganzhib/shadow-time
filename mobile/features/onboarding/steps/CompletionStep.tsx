@@ -91,9 +91,9 @@ export const CompletionStep: React.FC<StepComponentProps> = ({
         </ThemedText>
       </Pressable>
 
-      <ThemedText style={styles.footer}>
+      {/* <ThemedText style={styles.footer}>
         每一个情绪都值得被记录 🌙
-      </ThemedText>
+      </ThemedText> */}
     </Animated.View>
   );
 };
