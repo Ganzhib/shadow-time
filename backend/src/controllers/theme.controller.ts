@@ -23,10 +23,20 @@ import { ThemeService } from '../services/theme.service.js';
 export class ThemeController {
   private readonly service = new ThemeService();
 
-  async list(_req: Request, res: Response, next: NextFunction) {
+  async list(req: Request, res: Response, next: NextFunction) {
     try {
-      const themes = await this.service.list();
+      const userId = req.headers['x-user-id'] as string;
+      const themes = await this.service.list(userId);
       res.json({ items: themes });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async detail(req: Request, res: Response, next: NextFunction) {
+    try {
+      const theme = await this.service.detail(req.params.id);
+      res.json(theme);
     } catch (error) {
       next(error);
     }
@@ -34,8 +44,39 @@ export class ThemeController {
 
   async create(req: Request, res: Response, next: NextFunction) {
     try {
-      const theme = await this.service.create(req.body);
+      const userId = req.headers['x-user-id'] as string;
+      const theme = await this.service.create(userId, req.body);
       res.status(201).json(theme);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async update(req: Request, res: Response, next: NextFunction) {
+    try {
+      const userId = req.headers['x-user-id'] as string;
+      const theme = await this.service.update(userId, req.params.id, req.body);
+      res.json(theme);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async remove(req: Request, res: Response, next: NextFunction) {
+    try {
+      const userId = req.headers['x-user-id'] as string;
+      await this.service.remove(userId, req.params.id);
+      res.status(204).end();
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async getUserTheme(req: Request, res: Response, next: NextFunction) {
+    try {
+      const userId = req.headers['x-user-id'] as string;
+      const theme = await this.service.getUserTheme(userId);
+      res.json(theme);
     } catch (error) {
       next(error);
     }

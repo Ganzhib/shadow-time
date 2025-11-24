@@ -24,16 +24,17 @@
 import { Colors } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
-export function useThemeColor(
+type ThemeKey = keyof typeof Colors.light & keyof typeof Colors.dark;
+
+export function useThemeColor<K extends ThemeKey>(
   props: { light?: string; dark?: string },
-  colorName: keyof typeof Colors.light & keyof typeof Colors.dark
-) {
+  colorName: K
+): typeof Colors.light[K] {
   const theme = useColorScheme() ?? 'light';
   const colorFromProps = props[theme];
 
   if (colorFromProps) {
-    return colorFromProps;
-  } else {
-    return Colors[theme][colorName];
+    return colorFromProps as typeof Colors.light[K];
   }
+  return Colors[theme][colorName];
 }
