@@ -17,6 +17,8 @@
  */
 
 import type { NextFunction, Request, Response } from 'express';
+import { ZodError } from 'zod';
+import { AppError } from '../utils/errors.js';
 
 export function errorHandler(
   error: Error,
@@ -24,7 +26,38 @@ export function errorHandler(
   res: Response,
   _next: NextFunction,
 ) {
-  const status = 500;
-  res.status(status).json({ message: error.message ?? 'Server error' });
+  console.error('Error:', error);
+
+  // Handle custom AppError and its subclasses
+  if (error instanceof AppError) {
+    return res.status(error.statusCode).json({
+      error: {
+        message: error.message,
+        code: error.code,
+        status: error.statusCode,
+      },
+    });
+  }
+
+  // Handle Zod validation errors
+  if (error instanceof ZodError) {
+    return res.status(400).json({
+      error: {
+        message: 'Validation failed',
+        code: 'VALIDATION_ERROR',
+        status: 400,
+        details: error.errors,
+      },
+    });
+  }
+
+  // Handle unknown errors
+  res.status(500).json({
+    error: {
+      message: 'Internal server error',
+      code: 'INTERNAL_ERROR',
+      status: 500,
+    },
+  });
 }
 
