@@ -13,7 +13,9 @@
  */
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, StyleSheet, View } from 'react-native';
+import { Animated, StyleSheet, View, Text } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import MaskedView from '@react-native-masked-view/masked-view';
 import { ThemedText } from '@/components/themed-text';
 import { InteractiveCard } from '../InteractiveCard';
 import type { StepComponentProps } from '../types';
@@ -23,6 +25,7 @@ export const WelcomeStep: React.FC<StepComponentProps> = ({
   onInteractionComplete,
   isActive,
 }) => {
+  // 关于Animation 组件的用法参考我和元宝的对话： https://yb.tencent.com/s/cHVW3dr2CX94
   const [tapped, setTapped] = useState(false);
   const slideAnim = useRef(new Animated.Value(100)).current;
   const fadeAnim = useRef(new Animated.Value(0)).current;
@@ -58,10 +61,30 @@ export const WelcomeStep: React.FC<StepComponentProps> = ({
         },
       ]}>
       <View style={styles.header}>
-        <ThemedText style={styles.emoji}>🌙</ThemedText>
-        <ThemedText type="title" style={styles.title}>
-          欢迎来到 Shadow Time
-        </ThemedText>
+        <View style={styles.emojiContainer}>
+          <ThemedText style={styles.emoji}>🌙</ThemedText>
+        </View>
+        <View style={styles.titleContainer}>
+          <Text style={[styles.title]}>
+            欢迎来到
+          </Text>
+          <MaskedView
+            style={styles.maskedView}
+            maskElement={
+              <Text style={[styles.highlightText, { textDecorationLine: 'underline', textDecorationStyle: 'solid' , fontWeight: '800' }]}>
+                Shadow Time
+              </Text>
+            }>
+            <LinearGradient
+              colors={['#0A2463', '#3E6680', '#6E9BB8']} // 修改这里
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}>
+              <Text style={[styles.highlightText, { opacity: 0 }]}>
+                Shadow Time
+              </Text>
+            </LinearGradient>
+          </MaskedView>
+        </View>
         <ThemedText style={styles.subtitle}>
           一个专注于情绪记录的氛围日记应用
         </ThemedText>
@@ -88,21 +111,48 @@ const styles = StyleSheet.create({
     gap: 32,
   },
   header: {
+    width: '100%',
+    justifyContent: 'center',
     alignItems: 'center',
     gap: 12,
+    paddingHorizontal: 20,
+  },
+  emojiContainer: {
+    height: 80,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 4,
   },
   emoji: {
     fontSize: 64,
+    lineHeight: 80,
+    textAlign: 'center',
+  },
+  titleContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   title: {
     fontSize: 32,
     fontWeight: '700',
+    textAlign: 'center',
+    lineHeight: 44,
+    marginBottom: 4,
+  },
+  maskedView: {
+    height: 44,
+  },
+  highlightText: {
+    fontWeight: '800',
+    fontSize: 30,
+    lineHeight: 44,
     textAlign: 'center',
   },
   subtitle: {
     fontSize: 16,
     textAlign: 'center',
     opacity: 0.7,
+    lineHeight: 24,
   },
   successBadge: {
     marginTop: 8,

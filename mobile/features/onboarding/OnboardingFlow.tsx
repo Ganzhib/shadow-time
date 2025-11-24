@@ -23,7 +23,7 @@ import { LongPressStep } from './steps/LongPressStep';
 import { DragStep } from './steps/DragStep';
 import { CompletionStep } from './steps/CompletionStep';
 import type { OnboardingStep } from './types';
-
+// WelcomeStep(引导页) => SwipeStep(情绪滑动页) => LongPressStep(长按页) => DragStep(拖拽页) => CompletionStep(完成页)
 const ONBOARDING_STEPS: OnboardingStep[] = [
   {
     id: 'welcome',
@@ -114,12 +114,14 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({ onComplete }) =>
     console.log('[OnboardingFlow] handleInteractionComplete called for step:', currentStepData.id);
     completeStep(currentStepData.id);
     
+    // 如果curentStep === totalSteps - 1，则说明是最后一个步骤，跳转到完成页面
     if (currentStep === totalSteps - 1) {
       console.log('[OnboardingFlow] Last step, completing onboarding');
       skipOnboarding();
       onComplete();
     } else {
       console.log('[OnboardingFlow] Moving to next step');
+      // 继续下一个步骤
       nextStep();
     }
   };
@@ -132,7 +134,8 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({ onComplete }) =>
   if (!currentStepData) {
     return null;
   }
-
+  
+  // 这里主要是在测试阶段 ， 进行web端和react-native的兼容性测试 , 二者安全试图不一致
   const Container = Platform.OS === 'web' ? View : SafeAreaView;
 
   return (
@@ -160,7 +163,6 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({ onComplete }) =>
           </Pressable>
         )}
       </View>
-
       <Animated.View
         style={[
           styles.content,
