@@ -1,6 +1,9 @@
 /**
  * Mock implementation of Record API
  * Provides fake record creation and draft management for development
+ * 
+ * NOTE: When a record is created, it automatically creates a corresponding Diary entry.
+ * This simulates the backend behavior where Record → Diary conversion happens automatically.
  */
 
 import { delay, generateId, MOCK_USER_ID } from '../../base';
@@ -11,7 +14,11 @@ import type {
   PhotoRecordInput,
   FileUploadResponse,
   DraftData,
+  Diary,
 } from '../../types';
+
+// Import diary mock to sync records → diaries
+import { mockDiaries } from './../../mock/diary/mockData';
 
 // In-memory record storage
 const records: RecordEntry[] = [];
@@ -27,7 +34,44 @@ const generateMockFileUrl = (filename: string): string => {
 };
 
 /**
+ * Helper: Convert Record to Diary
+ * This simulates the backend automatic conversion
+ */
+const convertRecordToDiary = (record: RecordEntry): Diary => {
+  const now = new Date().toISOString();
+  
+  // Generate title based on record type
+  let title = '';
+  if (record.type === 'text') {
+    // Use first 20 chars of content as title
+    title = record.content?.substring(0, 20) || '文字记录';
+    if (record.content && record.content.length > 20) {
+      title += '...';
+    }
+  } else if (record.type === 'voice') {
+    title = `语音记录 ${record.duration ? `(${record.duration}秒)` : ''}`;
+  } else if (record.type === 'photo') {
+    title = `照片记录 ${record.attachments.length > 0 ? `(${record.attachments.length}张)` : ''}`;
+  }
+
+  return {
+    id: generateId(),
+    userId: record.userId,
+    title,
+    content: record.content || '',
+    mood: record.mood,
+    scene: record.scene,
+    tags: record.tags,
+    attachments: record.attachments,
+    visibility: 'private',
+    createdAt: now,
+    updatedAt: now,
+  };
+};
+
+/**
  * Create a text record
+ * Automatically creates a corresponding Diary entry if not a draft
  */
 export const createText = async (input: TextRecordInput): Promise<RecordEntry> => {
   await delay(200);
@@ -49,6 +93,12 @@ export const createText = async (input: TextRecordInput): Promise<RecordEntry> =
 
   if (!record.isDraft) {
     records.push(record);
+    
+    // 🔄 Auto-convert to Diary (simulating backend behavior)
+    const diary = convertRecordToDiary(record);
+    mockDiaries.push(diary);
+    
+    console.log(`✨ Record ${record.id} auto-converted to Diary ${diary.id}`);
   }
 
   return record;
@@ -56,6 +106,7 @@ export const createText = async (input: TextRecordInput): Promise<RecordEntry> =
 
 /**
  * Create a voice record
+ * Automatically creates a corresponding Diary entry
  */
 export const createVoice = async (
   input: VoiceRecordInput,
@@ -87,12 +138,19 @@ export const createVoice = async (
   };
 
   records.push(record);
+  
+  // 🔄 Auto-convert to Diary (simulating backend behavior)
+  const diary = convertRecordToDiary(record);
+  mockDiaries.push(diary);
+  
+  console.log(`✨ Voice Record ${record.id} auto-converted to Diary ${diary.id}`);
 
   return record;
 };
 
 /**
  * Create a photo record
+ * Automatically creates a corresponding Diary entry
  */
 export const createPhoto = async (
   input: PhotoRecordInput,
@@ -126,6 +184,12 @@ export const createPhoto = async (
   };
 
   records.push(record);
+  
+  // 🔄 Auto-convert to Diary (simulating backend behavior)
+  const diary = convertRecordToDiary(record);
+  mockDiaries.push(diary);
+  
+  console.log(`✨ Photo Record ${record.id} auto-converted to Diary ${diary.id}`);
 
   return record;
 };
