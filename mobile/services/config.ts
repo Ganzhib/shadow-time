@@ -84,10 +84,15 @@ export const shouldUseMock = (
 
 /**
  * Gets the full API endpoint URL
- * @param path - API endpoint path (e.g., '/auth/login')
+ * @param path - API endpoint path (e.g., '/api/auth/login')
  */
 export const getApiUrl = (path: string): string => {
   const baseUrl = (config.apiUrl || 'http://localhost:4000').replace(/\/$/, ''); // Remove trailing slash
   const cleanPath = path.startsWith('/') ? path : `/${path}`;
-  return `${baseUrl}${cleanPath}`;
+  const fullUrl = `${baseUrl}${cleanPath}`;
+  
+  // Log for debugging
+  console.log('[Config] API URL:', fullUrl);
+  
+  return fullUrl;
 };

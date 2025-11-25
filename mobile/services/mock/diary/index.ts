@@ -76,7 +76,7 @@ export const diaryMockAPI = {
     const pageSize = params.pageSize ?? 20;
     const filtered = diaryHelpers.applyFilters(mockDiaries, params);
     const paged = diaryHelpers.paginate(filtered, page, pageSize);
-
+    console.log('=====================degger=====================');
     return {
       items: paged,
       total: filtered.length,

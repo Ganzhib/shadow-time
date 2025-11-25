@@ -34,3 +34,4 @@ export const MOCK_DELAY = {
   MAX: 300,
   DEFAULT: 200,
 };
+

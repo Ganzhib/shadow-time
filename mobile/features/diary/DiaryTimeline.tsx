@@ -71,6 +71,8 @@ export function DiaryTimeline({
         search: searchQuery || undefined,
         pageSize: 50,
       });
+      console.log('================================');
+      console.log(response);
 
       // 转换数据格式
       const formattedDiaries: DiaryEntry[] = (response.items || []).map(item => ({

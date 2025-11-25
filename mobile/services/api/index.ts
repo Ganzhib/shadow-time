@@ -89,11 +89,29 @@ export async function request<T>(
     const queryString = buildQueryString(params);
     const url = getApiUrl(endpoint) + queryString;
 
+    // Log request details for debugging
+    console.log('[HTTP Client] Request:', {
+      method,
+      url,
+      endpoint,
+      params,
+      hasBody: !!body,
+      requireAuth: config.requireAuth,
+      hasToken: !!requestHeaders['Authorization'],
+      hasUserId: !!requestHeaders['x-user-id'],
+    });
+
     // Make request
     const response = await fetch(url, {
       method,
       headers: requestHeaders,
       body: body ? JSON.stringify(body) : undefined,
+    });
+
+    console.log('[HTTP Client] Response:', {
+      status: response.status,
+      ok: response.ok,
+      url,
     });
 
     // Parse response

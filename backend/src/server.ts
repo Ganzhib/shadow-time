@@ -59,6 +59,7 @@ app.use(errorHandler);
 const server = app.listen(port, () => {
   console.log(`[shadowTime-backend] Server listening on port ${port}`);
   console.log(`[shadowTime-backend] Environment: ${process.env.NODE_ENV || 'development'}`);
+  console.log(`[swagger-ui] http://localhost:${port}/api-docs]`)
 });
 
 // Initialize optional features

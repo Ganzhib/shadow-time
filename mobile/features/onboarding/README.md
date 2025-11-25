@@ -378,4 +378,3 @@ const completionRate = (completedSteps.length / totalSteps) * 100;
 ---
 
 更新时间：2025-11-22
-作者：Kiro AI Assistant
