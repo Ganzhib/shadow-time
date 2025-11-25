@@ -3,8 +3,8 @@
  * Handles authentication, headers, and error handling
  */
 
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { getApiUrl } from '../config';
+import { getApiUrl, config } from '../config';
+import * as secureStorage from '../secureStorage';
 import type { RequestOptions, APIError } from '../types';
 
 // Storage keys
@@ -65,22 +65,24 @@ export async function request<T>(
   } = options;
 
   try {
-    // Get authentication token and user ID from storage
-    const token = await AsyncStorage.getItem(TOKEN_KEY);
-    const userId = await AsyncStorage.getItem(USER_ID_KEY);
-
     // Build headers
     const requestHeaders: Record<string, string> = {
       'Content-Type': 'application/json',
       ...headers,
     };
 
-    // Inject authentication headers if available
-    if (token) {
-      requestHeaders['Authorization'] = `Bearer ${token}`;
-    }
-    if (userId) {
-      requestHeaders['x-user-id'] = userId;
+    // Inject authentication headers if required
+    if (config.requireAuth) {
+      // Get authentication token and user ID from secure storage
+      const token = await secureStorage.getItem(TOKEN_KEY);
+      const userId = await secureStorage.getItem(USER_ID_KEY);
+
+      if (token) {
+        requestHeaders['Authorization'] = `Bearer ${token}`;
+      }
+      if (userId) {
+        requestHeaders['x-user-id'] = userId;
+      }
     }
 
     // Build URL with query parameters
@@ -170,19 +172,21 @@ export async function uploadRequest<T>(
   formData: FormData
 ): Promise<T> {
   try {
-    // Get authentication token and user ID from storage
-    const token = await AsyncStorage.getItem(TOKEN_KEY);
-    const userId = await AsyncStorage.getItem(USER_ID_KEY);
-
     // Build headers (don't set Content-Type for FormData, browser will set it with boundary)
     const requestHeaders: Record<string, string> = {};
 
-    // Inject authentication headers if available
-    if (token) {
-      requestHeaders['Authorization'] = `Bearer ${token}`;
-    }
-    if (userId) {
-      requestHeaders['x-user-id'] = userId;
+    // Inject authentication headers if required
+    if (config.requireAuth) {
+      // Get authentication token and user ID from secure storage
+      const token = await secureStorage.getItem(TOKEN_KEY);
+      const userId = await secureStorage.getItem(USER_ID_KEY);
+
+      if (token) {
+        requestHeaders['Authorization'] = `Bearer ${token}`;
+      }
+      if (userId) {
+        requestHeaders['x-user-id'] = userId;
+      }
     }
 
     // Build URL
@@ -261,35 +265,42 @@ export async function uploadRequest<T>(
  * Helper function to store authentication token
  */
 export async function setAuthToken(token: string): Promise<void> {
-  await AsyncStorage.setItem(TOKEN_KEY, token);
+  await secureStorage.setItem(TOKEN_KEY, token);
 }
 
 /**
  * Helper function to store user ID
  */
 export async function setUserId(userId: string): Promise<void> {
-  await AsyncStorage.setItem(USER_ID_KEY, userId);
+  await secureStorage.setItem(USER_ID_KEY, userId);
 }
 
 /**
  * Helper function to clear authentication data
  */
 export async function clearAuth(): Promise<void> {
-  await AsyncStorage.multiRemove([TOKEN_KEY, USER_ID_KEY]);
+  await secureStorage.deleteMultiple([TOKEN_KEY, USER_ID_KEY]);
 }
 
 /**
  * Helper function to get current auth token
  */
 export async function getAuthToken(): Promise<string | null> {
-  return await AsyncStorage.getItem(TOKEN_KEY);
+  return await secureStorage.getItem(TOKEN_KEY);
 }
 
 /**
  * Helper function to get current user ID
  */
 export async function getUserId(): Promise<string | null> {
-  return await AsyncStorage.getItem(USER_ID_KEY);
+  return await secureStorage.getItem(USER_ID_KEY);
+}
+
+/**
+ * Helper function to check if authentication is required
+ */
+export function isAuthRequired(): boolean {
+  return config.requireAuth;
 }
 
 // ============================================================================

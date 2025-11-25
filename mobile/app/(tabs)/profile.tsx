@@ -16,8 +16,10 @@
  * @created 2025
  */
 
-import { View, StyleSheet, ScrollView, Pressable } from 'react-native';
+import { useState } from 'react';
+import { View, StyleSheet, ScrollView, Pressable, Alert, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
 import { ThemedView } from '@/components/themed-view';
 import { ThemedText } from '@/components/themed-text';
 import { Card } from '@/components/ui/card';
@@ -26,15 +28,52 @@ import { RecordFrequency } from '@/features/profile/RecordFrequency';
 import { KeywordCloud } from '@/features/profile/KeywordCloud';
 import { Colors, VisualElements, NeutralColors } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { api } from '@/services';
 
 export default function ProfileScreen() {
   const colorScheme = useColorScheme();
+  const router = useRouter();
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  const handleLogout = () => {
+    Alert.alert(
+      '确认登出',
+      '确定要退出登录吗?',
+      [
+        {
+          text: '取消',
+          style: 'cancel',
+        },
+        {
+          text: '确定',
+          style: 'destructive',
+          onPress: async () => {
+            setLoggingOut(true);
+            try {
+              // Call logout API
+              await api.auth.logout();
+              
+              // Navigate to login screen
+              router.replace('/auth/login');
+            } catch (error) {
+              console.error('Logout failed:', error);
+              // Even if API call fails, we still clear local auth and redirect
+              router.replace('/auth/login');
+            } finally {
+              setLoggingOut(false);
+            }
+          },
+        },
+      ]
+    );
+  };
 
   const settingsItems = [
     { icon: '🔒', label: '隐私设置', action: () => console.log('隐私设置') },
     { icon: '☁️', label: '数据备份', action: () => console.log('数据备份') },
     { icon: '🎨', label: '主题切换', action: () => console.log('主题切换') },
     { icon: '🔤', label: '字体大小', action: () => console.log('字体大小') },
+    { icon: '🚪', label: '退出登录', action: handleLogout, isDestructive: true },
   ];
 
   return (
@@ -93,6 +132,7 @@ export default function ProfileScreen() {
                 <Pressable
                   key={item.label}
                   onPress={item.action}
+                  disabled={loggingOut}
                   style={[
                     styles.settingItem,
                     index < settingsItems.length - 1 && styles.settingItemBorder,
@@ -100,9 +140,20 @@ export default function ProfileScreen() {
                 >
                   <View style={styles.settingItemLeft}>
                     <ThemedText style={styles.settingIcon}>{item.icon}</ThemedText>
-                    <ThemedText style={styles.settingLabel}>{item.label}</ThemedText>
+                    <ThemedText 
+                      style={[
+                        styles.settingLabel,
+                        item.isDestructive && styles.settingLabelDestructive,
+                      ]}
+                    >
+                      {item.label}
+                    </ThemedText>
                   </View>
-                  <ThemedText style={styles.settingArrow}>›</ThemedText>
+                  {loggingOut && item.label === '退出登录' ? (
+                    <ActivityIndicator size="small" color="#EF4444" />
+                  ) : (
+                    <ThemedText style={styles.settingArrow}>›</ThemedText>
+                  )}
                 </Pressable>
               ))}
             </Card>
@@ -202,6 +253,9 @@ const styles = StyleSheet.create({
   },
   settingLabel: {
     fontSize: 15,
+  },
+  settingLabelDestructive: {
+    color: '#EF4444',
   },
   settingArrow: {
     fontSize: 24,

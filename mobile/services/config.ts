@@ -41,6 +41,14 @@ export const config = {
   useMock: getBoolEnvVar('EXPO_PUBLIC_USE_MOCK', true),
 
   /**
+   * Authentication requirement flag
+   * When true, all API requests require authentication headers
+   * When false, authentication headers are not injected (useful for development/testing)
+   * Default: true (authentication required)
+   */
+  requireAuth: getBoolEnvVar('EXPO_PUBLIC_REQUIRE_AUTH', true),
+
+  /**
    * Per-module mock mode overrides
    * These take precedence over the global useMock flag
    */

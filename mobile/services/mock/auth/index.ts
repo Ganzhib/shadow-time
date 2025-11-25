@@ -153,53 +153,45 @@ export const refreshToken = async (token: string): Promise<AuthResponse> => {
 
 /**
  * Get user profile
+ * In mock mode, returns the default user
+ * In real implementation, userId comes from x-user-id header
  */
-export const getProfile = async (userId: string): Promise<User> => {
+export const getProfile = async (): Promise<User> => {
   await delay(150);
 
-  // Find user by ID
-  for (const user of users.values()) {
-    if (user.id === userId) {
-      return sanitizeUser(user);
-    }
+  // Return the default user for mock
+  const user = users.get(defaultUser.email);
+  if (!user) {
+    throw new Error('User not found');
   }
 
-  throw new Error('User not found');
+  return sanitizeUser(user);
 };
 
 /**
  * Update user profile
+ * In mock mode, updates the default user
+ * In real implementation, userId comes from x-user-id header
  */
 export const updateProfile = async (
-  userId: string,
   input: UpdateProfileInput
 ): Promise<User> => {
   await delay(200);
 
-  // Find user by ID
-  let foundUser: (User & { password: string }) | undefined;
-  let userEmail: string | undefined;
-  
-  for (const [email, user] of users.entries()) {
-    if (user.id === userId) {
-      foundUser = user;
-      userEmail = email;
-      break;
-    }
-  }
-
-  if (!foundUser || !userEmail) {
+  // Update the default user for mock
+  const user = users.get(defaultUser.email);
+  if (!user) {
     throw new Error('User not found');
   }
 
   // Update user
   const updatedUser: User & { password: string } = {
-    ...foundUser,
+    ...user,
     ...input,
     updatedAt: new Date().toISOString(),
   };
 
-  users.set(userEmail, updatedUser);
+  users.set(defaultUser.email, updatedUser);
 
   return sanitizeUser(updatedUser);
 };

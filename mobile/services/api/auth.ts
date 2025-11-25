@@ -16,7 +16,7 @@ import type {
  * Register a new user
  */
 export const register = async (input: RegisterInput): Promise<AuthResponse> => {
-  const response = await request<AuthResponse>('/auth/register', {
+  const response = await request<AuthResponse>('/api/auth/register', {
     method: 'POST',
     body: input,
   });
@@ -32,7 +32,7 @@ export const register = async (input: RegisterInput): Promise<AuthResponse> => {
  * Login with email and password
  */
 export const login = async (input: LoginInput): Promise<AuthResponse> => {
-  const response = await request<AuthResponse>('/auth/login', {
+  const response = await request<AuthResponse>('/api/auth/login', {
     method: 'POST',
     body: input,
   });
@@ -48,7 +48,7 @@ export const login = async (input: LoginInput): Promise<AuthResponse> => {
  * Refresh access token
  */
 export const refreshToken = async (token: string): Promise<AuthResponse> => {
-  const response = await request<AuthResponse>('/auth/refresh', {
+  const response = await request<AuthResponse>('/api/auth/refresh', {
     method: 'POST',
     body: { refreshToken: token },
   });
@@ -61,21 +61,22 @@ export const refreshToken = async (token: string): Promise<AuthResponse> => {
 
 /**
  * Get user profile
+ * Uses x-user-id from request headers (automatically injected by HTTP client)
  */
-export const getProfile = async (userId: string): Promise<User> => {
-  return await request<User>(`/auth/profile/${userId}`, {
+export const getProfile = async (): Promise<User> => {
+  return await request<User>('/api/auth/profile', {
     method: 'GET',
   });
 };
 
 /**
  * Update user profile
+ * Uses x-user-id from request headers (automatically injected by HTTP client)
  */
 export const updateProfile = async (
-  userId: string,
   input: UpdateProfileInput
 ): Promise<User> => {
-  return await request<User>(`/auth/profile/${userId}`, {
+  return await request<User>('/api/auth/profile', {
     method: 'PUT',
     body: input,
   });
@@ -87,7 +88,7 @@ export const updateProfile = async (
 export const logout = async (): Promise<void> => {
   // Optionally call logout endpoint
   try {
-    await request<void>('/auth/logout', {
+    await request<void>('/api/auth/logout', {
       method: 'POST',
     });
   } catch (error) {
