@@ -114,7 +114,7 @@ export interface DiaryCalendarResponse {
     id: string;
     title: string;
     mood?: string;
-    createdAt: string;
+    created_at: string;
   }[];
 }
 

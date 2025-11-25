@@ -16,7 +16,7 @@ import type {
  * Get list of diaries with filtering and pagination
  */
 export const list = async (params: DiaryListQuery = {}): Promise<DiaryListResponse> => {
-  return await request<DiaryListResponse>('/diary', {
+  return await request<DiaryListResponse>('/diaries', {
     method: 'GET',
     params,
   });
@@ -26,7 +26,7 @@ export const list = async (params: DiaryListQuery = {}): Promise<DiaryListRespon
  * Get diary timeline (all diaries without pagination)
  */
 export const timeline = async (params: DiaryListQuery = {}): Promise<Diary[]> => {
-  return await request<Diary[]>('/diary/timeline', {
+  return await request<Diary[]>('/diaries/timeline', {
     method: 'GET',
     params,
   });
@@ -36,7 +36,7 @@ export const timeline = async (params: DiaryListQuery = {}): Promise<Diary[]> =>
  * Get calendar view of diaries for a specific month
  */
 export const calendar = async (year: number, month: number): Promise<DiaryCalendarResponse> => {
-  return await request<DiaryCalendarResponse>('/diary/calendar', {
+  return await request<DiaryCalendarResponse>('/diaries/calendar', {
     method: 'GET',
     params: { year, month },
   });
@@ -46,7 +46,7 @@ export const calendar = async (year: number, month: number): Promise<DiaryCalend
  * Get diary detail by ID
  */
 export const detail = async (id: string): Promise<Diary> => {
-  return await request<Diary>(`/diary/${id}`, {
+  return await request<Diary>(`/diaries/${id}`, {
     method: 'GET',
   });
 };
@@ -55,7 +55,7 @@ export const detail = async (id: string): Promise<Diary> => {
  * Create a new diary
  */
 export const create = async (input: DiaryInput): Promise<Diary> => {
-  return await request<Diary>('/diary', {
+  return await request<Diary>('/diaries', {
     method: 'POST',
     body: input,
   });
@@ -65,7 +65,7 @@ export const create = async (input: DiaryInput): Promise<Diary> => {
  * Update an existing diary
  */
 export const update = async (id: string, input: Partial<DiaryInput>): Promise<Diary> => {
-  return await request<Diary>(`/diary/${id}`, {
+  return await request<Diary>(`/diaries/${id}`, {
     method: 'PUT',
     body: input,
   });
@@ -75,7 +75,7 @@ export const update = async (id: string, input: Partial<DiaryInput>): Promise<Di
  * Delete a diary
  */
 export const deleteDiary = async (id: string): Promise<{ success: boolean }> => {
-  return await request<{ success: boolean }>(`/diary/${id}`, {
+  return await request<{ success: boolean }>(`/diaries/${id}`, {
     method: 'DELETE',
   });
 };
@@ -84,7 +84,7 @@ export const deleteDiary = async (id: string): Promise<{ success: boolean }> => 
  * Get public diaries
  */
 export const publicDiaries = async (params: DiaryListQuery = {}): Promise<DiaryListResponse> => {
-  return await request<DiaryListResponse>('/diary/public', {
+  return await request<DiaryListResponse>('/diaries/public', {
     method: 'GET',
     params,
   });

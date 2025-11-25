@@ -62,7 +62,7 @@ const diaryHelpers = {
         id: diary.id,
         title: diary.title,
         mood: diary.mood,
-        createdAt: diary.createdAt,
+        created_at: diary.createdAt,
       });
       return acc;
     }, {});
