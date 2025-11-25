@@ -16,7 +16,7 @@ import type {
  * Get list of templates
  */
 export const getTemplates = async (category?: string): Promise<Template[]> => {
-  return await request<Template[]>('/atmosphere/templates', {
+  return await request<Template[]>('/api/atmosphere/templates', {
     method: 'GET',
     params: category ? { category } : undefined,
   });
@@ -26,7 +26,7 @@ export const getTemplates = async (category?: string): Promise<Template[]> => {
  * Get template detail
  */
 export const getTemplateDetail = async (id: string): Promise<Template> => {
-  return await request<Template>(`/atmosphere/templates/${id}`, {
+  return await request<Template>(`/api/atmosphere/templates/${id}`, {
     method: 'GET',
   });
 };
@@ -35,7 +35,7 @@ export const getTemplateDetail = async (id: string): Promise<Template> => {
  * Get list of stickers
  */
 export const getStickers = async (category?: string): Promise<Sticker[]> => {
-  return await request<Sticker[]>('/atmosphere/stickers', {
+  return await request<Sticker[]>('/api/atmosphere/stickers', {
     method: 'GET',
     params: category ? { category } : undefined,
   });
@@ -45,7 +45,7 @@ export const getStickers = async (category?: string): Promise<Sticker[]> => {
  * Get sticker categories
  */
 export const getStickerCategories = async (): Promise<StickerCategory[]> => {
-  return await request<StickerCategory[]>('/atmosphere/stickers/categories', {
+  return await request<StickerCategory[]>('/api/atmosphere/stickers/categories', {
     method: 'GET',
   });
 };
@@ -56,7 +56,7 @@ export const getStickerCategories = async (): Promise<StickerCategory[]> => {
 export const getPublicDiaries = async (
   query: PublicDiaryListQuery = {}
 ): Promise<PublicDiaryListResponse> => {
-  return await request<PublicDiaryListResponse>('/atmosphere/public-diaries', {
+  return await request<PublicDiaryListResponse>('/api/atmosphere/public-diaries', {
     method: 'GET',
     params: query,
   });
@@ -67,7 +67,7 @@ export const getPublicDiaries = async (
  */
 export const likePublicDiary = async (id: string): Promise<{ success: boolean; likes: number }> => {
   return await request<{ success: boolean; likes: number }>(
-    `/atmosphere/public-diaries/${id}/like`,
+    `/api/atmosphere/public-diaries/${id}/like`,
     {
       method: 'POST',
     }

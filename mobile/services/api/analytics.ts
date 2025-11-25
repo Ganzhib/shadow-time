@@ -21,7 +21,7 @@ import type {
 export const getMoodDistribution = async (
   query: AnalyticsQuery = {}
 ): Promise<MoodDistribution[]> => {
-  return await request<MoodDistribution[]>('/analytics/mood-distribution', {
+  return await request<MoodDistribution[]>('/api/analytics/mood-distribution', {
     method: 'GET',
     params: query,
   });
@@ -33,7 +33,7 @@ export const getMoodDistribution = async (
 export const getRecordFrequency = async (
   query: AnalyticsQuery = {}
 ): Promise<RecordFrequency[]> => {
-  return await request<RecordFrequency[]>('/analytics/record-frequency', {
+  return await request<RecordFrequency[]>('/api/analytics/record-frequency', {
     method: 'GET',
     params: query,
   });
@@ -43,7 +43,7 @@ export const getRecordFrequency = async (
  * Get keywords
  */
 export const getKeywords = async (query: AnalyticsQuery = {}): Promise<Keyword[]> => {
-  return await request<Keyword[]>('/analytics/keywords', {
+  return await request<Keyword[]>('/api/analytics/keywords', {
     method: 'GET',
     params: query,
   });
@@ -53,7 +53,7 @@ export const getKeywords = async (query: AnalyticsQuery = {}): Promise<Keyword[]
  * Get statistics
  */
 export const getStatistics = async (query: AnalyticsQuery = {}): Promise<Statistics> => {
-  return await request<Statistics>('/analytics/statistics', {
+  return await request<Statistics>('/api/analytics/statistics', {
     method: 'GET',
     params: query,
   });
@@ -63,7 +63,7 @@ export const getStatistics = async (query: AnalyticsQuery = {}): Promise<Statist
  * Get mood trends
  */
 export const getMoodTrends = async (query: AnalyticsQuery = {}): Promise<MoodTrend[]> => {
-  return await request<MoodTrend[]>('/analytics/mood-trends', {
+  return await request<MoodTrend[]>('/api/analytics/mood-trends', {
     method: 'GET',
     params: query,
   });
@@ -75,7 +75,7 @@ export const getMoodTrends = async (query: AnalyticsQuery = {}): Promise<MoodTre
 export const getActivityHeatmap = async (
   query: AnalyticsQuery = {}
 ): Promise<ActivityHeatmap[]> => {
-  return await request<ActivityHeatmap[]>('/analytics/activity-heatmap', {
+  return await request<ActivityHeatmap[]>('/api/analytics/activity-heatmap', {
     method: 'GET',
     params: query,
   });
@@ -85,7 +85,7 @@ export const getActivityHeatmap = async (
  * Get insights
  */
 export const getInsights = async (query: AnalyticsQuery = {}): Promise<Insight[]> => {
-  return await request<Insight[]>('/analytics/insights', {
+  return await request<Insight[]>('/api/analytics/insights', {
     method: 'GET',
     params: query,
   });
